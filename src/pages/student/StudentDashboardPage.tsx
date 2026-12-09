@@ -1,32 +1,86 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   ArrowRight,
   BookOpen,
   Bot,
+  BrainCircuit,
+  Calculator,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Cloud,
+  Code2,
   Compass,
+  Cpu,
+  Database,
+  Globe,
   Heart,
-  Layers,
   MapPin,
+  Network,
   QrCode,
+  Shield,
   Sparkles,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge, BookCover, Button, Card } from '@/components/ui'
-import { ALL_SUBJECTS } from '@/data/books'
 import { buildContentRecommendations, getBookAvailability } from '@/features/books/catalogUtils'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
+import type { SubjectCategory } from '@/types/library'
 import { cn } from '@/utils/cn'
 
+const RANK_COLORS = [
+  '#F59E0B', // 1. Amber
+  '#8B5CF6', // 2. Violet
+  '#14B8A6', // 3. Teal
+  '#F97316', // 4. Coral
+  '#EC4899', // 5. Pink
+  '#3B82F6', // 6. Blue
+  '#84CC16', // 7. Lime
+  '#06B6D4', // 8. Cyan
+  '#6366F1', // 9. Indigo
+  '#F43F5E', // 10. Rose
+] as const
+
+const DISCOVER_SUBJECTS: Array<{
+  subject: SubjectCategory
+  icon: typeof Code2
+  accentClass: string
+}> = [
+  { subject: 'Algorithms', icon: BrainCircuit, accentClass: 'text-amber-600 dark:text-amber-400' },
+  { subject: 'Data Structures', icon: Cpu, accentClass: 'text-violet-600 dark:text-violet-400' },
+  { subject: 'Operating Systems', icon: Cpu, accentClass: 'text-teal-600 dark:text-teal-400' },
+  { subject: 'DBMS', icon: Database, accentClass: 'text-blue-600 dark:text-blue-400' },
+  { subject: 'Computer Networks', icon: Network, accentClass: 'text-cyan-600 dark:text-cyan-400' },
+  {
+    subject: 'Artificial Intelligence',
+    icon: Sparkles,
+    accentClass: 'text-indigo-600 dark:text-indigo-400',
+  },
+  { subject: 'Cybersecurity', icon: Shield, accentClass: 'text-rose-600 dark:text-rose-400' },
+  { subject: 'Web Development', icon: Globe, accentClass: 'text-sky-600 dark:text-sky-400' },
+  {
+    subject: 'Cloud Computing',
+    icon: Cloud,
+    accentClass: 'text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    subject: 'Engineering Mathematics',
+    icon: Calculator,
+    accentClass: 'text-orange-600 dark:text-orange-400',
+  },
+  { subject: 'Python', icon: Code2, accentClass: 'text-lime-600 dark:text-lime-400' },
+  { subject: 'General Reading', icon: BookOpen, accentClass: 'text-pink-600 dark:text-pink-400' },
+]
+
 /**
- * Page 13 — Book-centric Student Dashboard featuring Top 10 carousel, Continue Reading, Subjects, and Recommendation Rail.
+ * Page 13 — Editorial, book-centric Student Dashboard featuring Top 10 vibrant ranked picks,
+ * Continue Reading, Discover Subjects, and right-hand smart recommendations + AI Assistant rail.
  */
 export function StudentDashboardPage() {
   const navigate = useNavigate()
   const carouselRef = useRef<HTMLDivElement | null>(null)
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0)
 
   const books = useLibraryStore((state) => state.books)
   const copies = useLibraryStore((state) => state.copies)
@@ -61,6 +115,7 @@ export function StudentDashboardPage() {
 
   const top10Picks = recommendations.slice(0, 10)
   const rightRailPicks = recommendations.slice(0, 4)
+  const paginationDots = [0, 1, 2, 3]
 
   const activeBorrowings = transactions.filter(
     (t) => t.studentId === activeStudentId && t.status !== 'returned',
@@ -75,21 +130,51 @@ export function StudentDashboardPage() {
     .filter((b): b is NonNullable<typeof b> => Boolean(b))
     .slice(0, 4)
 
+  useEffect(() => {
+    const el = carouselRef.current
+    if (!el) return
+    const onScroll = () => {
+      const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth)
+      const ratio = el.scrollLeft / maxScroll
+      setActiveSlideIndex(Math.min(3, Math.round(ratio * 3)))
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [])
+
   const scrollCarousel = (direction: -1 | 1) => {
     const el = carouselRef.current
     if (!el) return
-    el.scrollBy({ left: direction * 340, behavior: 'smooth' })
+    el.scrollBy({ left: direction * 360, behavior: 'smooth' })
+  }
+
+  const jumpToDot = (dotIdx: number) => {
+    const el = carouselRef.current
+    if (!el) return
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
+    el.scrollTo({ left: (dotIdx / 3) * maxScroll, behavior: 'smooth' })
+    setActiveSlideIndex(dotIdx)
+  }
+
+  const handleCarouselKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      scrollCarousel(1)
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      scrollCarousel(-1)
+    }
   }
 
   return (
     <div className="space-y-6">
-      {/* Personalized Greeting Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Personalized Welcome Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] px-5 py-4">
         <div>
           <p className="text-xs font-semibold tracking-wider text-brand-teal uppercase">
             My Dashboard · {activeStudent.department}
           </p>
-          <h1 className="font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">
+          <h1 className="font-display text-2xl font-extrabold text-[var(--is-text)] sm:text-3xl">
             Welcome back, {activeStudent.name.split(' ')[0]}
           </h1>
         </div>
@@ -109,76 +194,111 @@ export function StudentDashboardPage() {
         </div>
       </div>
 
-      {/* Main Split: Book-Centric Center + Right Recommendation Rail */}
-      <div className="grid gap-6 xl:grid-cols-12">
-        {/* Left/Center Main Content */}
+      {/* Main Split: Book-Centric Center + Dedicated Right-Hand Recommendation Panel */}
+      <div className="grid gap-7 xl:grid-cols-12">
+        {/* Main Book Discovery Column */}
         <div className="min-w-0 space-y-8 xl:col-span-8">
-          {/* Top 10 Personalized Book Picks Carousel with Oversized Ranking Numbers */}
+          {/* Top 10 Personalized Book Picks — Editorial Carousel */}
           <section aria-labelledby="top-10-heading" className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2
                   id="top-10-heading"
-                  className="font-display text-lg font-bold text-[var(--is-text)]"
+                  className="font-display text-xl font-bold text-[var(--is-text)]"
                 >
                   Top 10 Personalized Book Picks
                 </h2>
                 <p className="text-xs text-[var(--is-text-muted)]">
-                  Ranked by your {activeStudent.interests.slice(0, 3).join(', ')} interests (Demo)
+                  Curated for your {activeStudent.interests.slice(0, 3).join(', ')} interests
+                  (Demonstration)
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label="Scroll picks left"
-                  onClick={() => scrollCarousel(-1)}
+
+              <div className="flex items-center gap-3">
+                {/* Pagination Dots */}
+                <div
+                  className="hidden items-center gap-1.5 sm:flex"
+                  role="tablist"
+                  aria-label="Carousel pages"
                 >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label="Scroll picks right"
-                  onClick={() => scrollCarousel(1)}
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                  {paginationDots.map((dot) => (
+                    <button
+                      key={dot}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeSlideIndex === dot}
+                      aria-label={`Carousel group ${dot + 1}`}
+                      onClick={() => jumpToDot(dot)}
+                      className={cn(
+                        'h-2 cursor-pointer rounded-full transition-all',
+                        activeSlideIndex === dot
+                          ? 'w-5 bg-brand-blue dark:bg-brand-cyan'
+                          : 'w-2 bg-[var(--is-border-strong)] hover:bg-[var(--is-text-muted)]',
+                      )}
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Scroll picks left"
+                    onClick={() => scrollCarousel(-1)}
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Scroll picks right"
+                    onClick={() => scrollCarousel(1)}
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
             </div>
 
             <div
               ref={carouselRef}
-              className="flex w-full max-w-full gap-5 overflow-x-auto pb-3 snap-x snap-mandatory"
+              tabIndex={0}
+              onKeyDown={handleCarouselKeyDown}
+              aria-label="Top 10 personalized book picks carousel (use left and right arrows to scroll)"
+              className="scrollbar-none flex w-full max-w-full gap-6 overflow-x-auto px-1 pt-2 pb-3 snap-x snap-mandatory focus-visible:rounded-2xl"
             >
               {top10Picks.map((item, idx) => {
                 const isFav = favorites.includes(item.book.id)
                 const rack = item.availability.primaryRack
+                const rankColor = RANK_COLORS[idx % RANK_COLORS.length]
                 return (
                   <article
                     key={item.book.id}
-                    className="group relative flex w-56 shrink-0 snap-start flex-col justify-between rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-3.5 shadow-[var(--is-shadow-sm)] transition-all hover:-translate-y-1 hover:shadow-[var(--is-shadow-md)]"
+                    className="group relative flex w-48 shrink-0 snap-start flex-col sm:w-52"
                   >
-                    <div className="relative pl-6 pt-1">
-                      {/* Oversized Ranking Number Behind Cover */}
+                    {/* Editorial Cover + Oversized Colorful Rank Numeral */}
+                    <div className="relative flex items-end pl-8 pt-2">
                       <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-2 left-0 z-0 font-display text-6xl font-extrabold tracking-tighter text-slate-200 select-none dark:text-slate-800"
+                        aria-label={`Rank ${idx + 1}`}
+                        style={{ color: rankColor }}
+                        className="pointer-events-none absolute bottom-1 left-0 z-0 font-display text-[84px] leading-[0.82] font-black tracking-tighter drop-shadow-sm select-none"
                       >
                         {idx + 1}
                       </span>
 
-                      <div className="relative z-10">
-                        <Link to={`/books/${item.book.id}`}>
+                      <div className="relative z-10 w-full">
+                        <Link to={`/books/${item.book.id}`} className="block">
                           <BookCover
                             title={item.book.title}
                             author={item.book.author}
                             subject={item.book.subject}
                             callNumber={item.book.callNumber}
+                            coverUrl={item.book.coverUrl}
+                            motif={item.book.coverMotif}
                             accent={item.book.coverAccent}
                             secondary={item.book.coverSecondary}
                             size="md"
-                            className="shadow-md transition-transform duration-200 group-hover:scale-[1.02]"
+                            className="shadow-[0_14px_28px_-10px_rgba(15,23,42,0.5)] transition-transform duration-200 group-hover:-translate-y-1.5"
                           />
                         </Link>
                         <button
@@ -191,13 +311,17 @@ export function StudentDashboardPage() {
                               tone: 'info',
                             })
                           }}
-                          aria-label={isFav ? 'Remove bookmark' : 'Bookmark book'}
-                          className="absolute top-2 right-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-950/65 text-white backdrop-blur-xs"
+                          aria-label={
+                            isFav
+                              ? `Remove ${item.book.title} from favorites`
+                              : `Bookmark ${item.book.title}`
+                          }
+                          className="absolute top-2.5 right-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-950/70 text-white backdrop-blur-xs transition-transform hover:scale-105"
                         >
                           <Heart
                             className={cn(
                               'h-3.5 w-3.5',
-                              isFav ? 'fill-red-400 text-red-400' : 'text-white',
+                              isFav ? 'fill-rose-400 text-rose-400' : 'text-white',
                             )}
                             aria-hidden="true"
                           />
@@ -205,32 +329,57 @@ export function StudentDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 space-y-1.5">
+                    {/* Compact Metadata Under Cover */}
+                    <div className="mt-3 space-y-1 pl-8">
                       <Link to={`/books/${item.book.id}`}>
-                        <h3 className="line-clamp-1 font-display text-sm font-semibold text-[var(--is-text)] hover:text-brand-blue dark:hover:text-brand-cyan">
+                        <h3 className="line-clamp-1 font-display text-sm font-bold text-[var(--is-text)] group-hover:text-brand-blue dark:group-hover:text-brand-cyan">
                           {item.book.title}
                         </h3>
                       </Link>
                       <p className="truncate text-xs text-[var(--is-text-muted)]">
                         {item.book.author}
                       </p>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] font-medium text-brand-teal">
-                          {rack ? `Rack ${rack.code}` : 'Catalog'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNavigationTarget(
-                              item.book.id,
-                              item.availability.primaryCopy?.id ?? null,
-                            )
-                            navigate(`/navigate?bookId=${item.book.id}`)
-                          }}
-                          className="cursor-pointer text-[11px] font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+
+                      <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 font-semibold',
+                            item.availability.availableCopies > 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400',
+                          )}
                         >
-                          3D Route →
-                        </button>
+                          <span
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              item.availability.availableCopies > 0
+                                ? 'bg-emerald-500'
+                                : 'bg-amber-500',
+                            )}
+                          />
+                          {item.availability.availableCopies > 0
+                            ? `${item.availability.availableCopies} free`
+                            : 'Waitlist'}
+                        </span>
+
+                        {rack ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNavigationTarget(
+                                item.book.id,
+                                item.availability.primaryCopy?.id ?? null,
+                              )
+                              navigate(`/navigate?bookId=${item.book.id}`)
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+                          >
+                            <MapPin className="h-3 w-3" aria-hidden="true" />
+                            <span>
+                              {rack.code}·S{item.availability.primaryCopy?.shelfNumber ?? 1}
+                            </span>
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </article>
@@ -239,14 +388,14 @@ export function StudentDashboardPage() {
             </div>
           </section>
 
-          {/* Continue Reading & Upcoming Due Dates */}
-          <section aria-labelledby="continue-reading-heading" className="space-y-4">
+          {/* Continue Reading */}
+          <section aria-labelledby="continue-reading-heading" className="space-y-3.5">
             <div className="flex items-center justify-between">
               <h2
                 id="continue-reading-heading"
                 className="font-display text-lg font-bold text-[var(--is-text)]"
               >
-                Continue Reading & Borrowed Books
+                Continue Reading
               </h2>
               <Link
                 to="/student/library"
@@ -269,6 +418,8 @@ export function StudentDashboardPage() {
                         title={book.title}
                         author={book.author}
                         subject={book.subject}
+                        coverUrl={book.coverUrl}
+                        motif={book.coverMotif}
                         accent={book.coverAccent}
                         secondary={book.coverSecondary}
                         size="sm"
@@ -277,7 +428,7 @@ export function StudentDashboardPage() {
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <Link to={`/books/${book.id}`} className="min-w-0">
-                          <h3 className="truncate font-display text-sm font-semibold text-[var(--is-text)]">
+                          <h3 className="truncate font-display text-sm font-bold text-[var(--is-text)]">
                             {book.title}
                           </h3>
                         </Link>
@@ -300,7 +451,7 @@ export function StudentDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         <Button
                           size="sm"
                           variant="outline"
@@ -314,7 +465,7 @@ export function StudentDashboardPage() {
                             })
                           }}
                         >
-                          Resume (+10%)
+                          Resume Reading
                         </Button>
                         {avail.primaryRack ? (
                           <Button
@@ -325,7 +476,7 @@ export function StudentDashboardPage() {
                               navigate(`/navigate?bookId=${book.id}`)
                             }}
                           >
-                            Locate Rack
+                            Rack {avail.primaryRack.code}
                           </Button>
                         ) : null}
                       </div>
@@ -336,7 +487,7 @@ export function StudentDashboardPage() {
             </div>
           </section>
 
-          {/* Discover Subjects */}
+          {/* Discover Subjects with Tasteful Icons */}
           <section aria-labelledby="discover-subjects-heading" className="space-y-3">
             <h2
               id="discover-subjects-heading"
@@ -345,33 +496,39 @@ export function StudentDashboardPage() {
               Discover Subjects
             </h2>
             <div className="flex flex-wrap gap-2">
-              {ALL_SUBJECTS.slice(0, 10).map((subject) => (
-                <Link
-                  key={subject}
-                  to={`/explore?subject=${encodeURIComponent(subject)}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface)] px-3 py-1.5 text-xs font-medium text-[var(--is-text-secondary)] shadow-xs transition-colors hover:border-brand-blue hover:text-brand-blue dark:hover:border-brand-cyan dark:hover:text-brand-cyan"
-                >
-                  <Layers className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
-                  <span>{subject}</span>
-                </Link>
-              ))}
+              {DISCOVER_SUBJECTS.map((entry) => {
+                const Icon = entry.icon
+                return (
+                  <Link
+                    key={entry.subject}
+                    to={`/explore?subject=${encodeURIComponent(entry.subject)}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface)] px-3 py-2 text-xs font-semibold text-[var(--is-text-secondary)] shadow-xs transition-all hover:-translate-y-0.5 hover:border-brand-blue hover:text-[var(--is-text)] dark:hover:border-brand-cyan"
+                  >
+                    <Icon
+                      className={cn('h-3.5 w-3.5 shrink-0', entry.accentClass)}
+                      aria-hidden="true"
+                    />
+                    <span>{entry.subject}</span>
+                  </Link>
+                )
+              })}
             </div>
           </section>
 
-          {/* Recently Viewed & Saved */}
+          {/* Recently Viewed Books */}
           <section aria-labelledby="recent-viewed-heading" className="space-y-3">
             <div className="flex items-center justify-between">
               <h2
                 id="recent-viewed-heading"
                 className="font-display text-lg font-bold text-[var(--is-text)]"
               >
-                Recently Viewed & Saved
+                Recently Viewed Books
               </h2>
               <Link
                 to="/student/favorites"
                 className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
               >
-                Favorites ({favorites.length}) →
+                Saved ({favorites.length}) →
               </Link>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -384,12 +541,14 @@ export function StudentDashboardPage() {
                         title={book.title}
                         author={book.author}
                         subject={book.subject}
+                        coverUrl={book.coverUrl}
+                        motif={book.coverMotif}
                         accent={book.coverAccent}
                         secondary={book.coverSecondary}
                         size="xs"
                       />
                       <div className="min-w-0">
-                        <p className="truncate font-display text-xs font-semibold text-[var(--is-text)]">
+                        <p className="truncate font-display text-xs font-bold text-[var(--is-text)]">
                           {book.title}
                         </p>
                         <p className="truncate text-[11px] text-[var(--is-text-muted)]">
@@ -405,7 +564,7 @@ export function StudentDashboardPage() {
           </section>
         </div>
 
-        {/* Dedicated Right-Hand Recommendation & Shortcut Panel */}
+        {/* Dedicated Right-Hand Smart Recommendation Panel */}
         <aside className="min-w-0 space-y-4 xl:col-span-4">
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
@@ -415,7 +574,7 @@ export function StudentDashboardPage() {
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-base font-bold text-[var(--is-text)]">
-                  Recommended For You
+                  Smart Recommendations
                 </h2>
               </div>
               <Link
@@ -426,65 +585,62 @@ export function StudentDashboardPage() {
               </Link>
             </div>
 
-            <div className="space-y-3">
-              {rightRailPicks.map((rec) => {
-                const floor = rec.availability.primaryRack
-                  ? layout.floors.find((f) => f.id === rec.availability.primaryRack?.floorId)
-                  : null
-                return (
-                  <div
-                    key={rec.book.id}
-                    className="flex gap-3 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3"
-                  >
-                    <Link to={`/books/${rec.book.id}`} className="shrink-0">
-                      <BookCover
-                        title={rec.book.title}
-                        author={rec.book.author}
-                        subject={rec.book.subject}
-                        accent={rec.book.coverAccent}
-                        secondary={rec.book.coverSecondary}
-                        size="xs"
-                      />
+            <div className="space-y-2.5">
+              {rightRailPicks.map((rec) => (
+                <div
+                  key={rec.book.id}
+                  className="flex gap-3 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 transition-colors hover:border-[var(--is-border-strong)]"
+                >
+                  <Link to={`/books/${rec.book.id}`} className="shrink-0">
+                    <BookCover
+                      title={rec.book.title}
+                      author={rec.book.author}
+                      subject={rec.book.subject}
+                      coverUrl={rec.book.coverUrl}
+                      motif={rec.book.coverMotif}
+                      accent={rec.book.coverAccent}
+                      secondary={rec.book.coverSecondary}
+                      size="xs"
+                    />
+                  </Link>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <Link to={`/books/${rec.book.id}`}>
+                      <h3 className="line-clamp-1 font-display text-xs font-bold text-[var(--is-text)] hover:text-brand-blue">
+                        {rec.book.title}
+                      </h3>
                     </Link>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <Link to={`/books/${rec.book.id}`}>
-                        <h3 className="line-clamp-1 font-display text-xs font-bold text-[var(--is-text)] hover:text-brand-blue">
-                          {rec.book.title}
-                        </h3>
-                      </Link>
-                      <p className="truncate text-[11px] text-[var(--is-text-muted)]">
-                        {rec.book.author}
-                      </p>
-                      <p className="line-clamp-1 text-[11px] font-medium text-brand-teal">
-                        {rec.reasons[0]}
-                      </p>
-                      <div className="flex items-center justify-between pt-1 text-[11px]">
-                        <span className="text-[var(--is-text-secondary)]">
-                          {rec.availability.availableCopies > 0
-                            ? `${rec.availability.availableCopies} free · ${floor?.shortName ?? ''}`
-                            : 'Waitlist'}
-                        </span>
-                        {rec.availability.primaryRack ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNavigationTarget(
-                                rec.book.id,
-                                rec.availability.primaryCopy?.id ?? null,
-                              )
-                              navigate(`/navigate?bookId=${rec.book.id}`)
-                            }}
-                            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
-                          >
-                            <MapPin className="h-3 w-3" aria-hidden="true" />
-                            <span>Rack {rec.availability.primaryRack.code}</span>
-                          </button>
-                        ) : null}
-                      </div>
+                    <p className="truncate text-[11px] text-[var(--is-text-muted)]">
+                      {rec.book.author}
+                    </p>
+                    <p className="line-clamp-1 text-[11px] font-medium text-brand-teal">
+                      {rec.reasons[0]}
+                    </p>
+                    <div className="flex items-center justify-between pt-0.5 text-[11px]">
+                      <Badge variant={rec.availability.availableCopies > 0 ? 'success' : 'warning'}>
+                        {rec.availability.availableCopies > 0
+                          ? `${rec.availability.availableCopies} available`
+                          : 'Waitlist'}
+                      </Badge>
+                      {rec.availability.primaryRack ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNavigationTarget(
+                              rec.book.id,
+                              rec.availability.primaryCopy?.id ?? null,
+                            )
+                            navigate(`/navigate?bookId=${rec.book.id}`)
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+                        >
+                          <MapPin className="h-3 w-3" aria-hidden="true" />
+                          <span>Rack {rec.availability.primaryRack.code}</span>
+                        </button>
+                      ) : null}
                     </div>
                   </div>
-                )
-              })}
+                </div>
+              ))}
             </div>
           </Card>
 
@@ -508,7 +664,7 @@ export function StudentDashboardPage() {
               <p className="text-xs text-[var(--is-text-muted)]">No active reservations.</p>
             ) : (
               <div className="space-y-2">
-                {activeReservations.slice(0, 3).map((res) => {
+                {activeReservations.slice(0, 2).map((res) => {
                   const b = books.find((bk) => bk.id === res.bookId)
                   return (
                     <div
@@ -533,26 +689,26 @@ export function StudentDashboardPage() {
             )}
           </Card>
 
-          {/* Quick Shortcuts + AI Library Assistant CTA at Bottom */}
+          {/* Quick Shortcuts + AI Assistant */}
           <div className="grid grid-cols-2 gap-2.5">
             <Link to="/navigate">
               <Card interactive className="flex items-center gap-2.5 p-3.5">
                 <Compass className="h-4 w-4 text-brand-teal" aria-hidden="true" />
-                <span className="text-xs font-semibold text-[var(--is-text)]">3D Map</span>
+                <span className="text-xs font-semibold text-[var(--is-text)]">3D Navigation</span>
               </Card>
             </Link>
             <Link to="/student/scan">
               <Card interactive className="flex items-center gap-2.5 p-3.5">
                 <QrCode className="h-4 w-4 text-brand-blue" aria-hidden="true" />
-                <span className="text-xs font-semibold text-[var(--is-text)]">QR Scan</span>
+                <span className="text-xs font-semibold text-[var(--is-text)]">QR Scanner</span>
               </Card>
             </Link>
           </div>
 
           <Link to="/assistant" className="block">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-cyan/30 bg-brand-navy p-4 text-white shadow-[var(--is-shadow-md)] transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-cyan/35 bg-brand-navy p-4 text-white shadow-[var(--is-shadow-md)] transition-transform hover:-translate-y-0.5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-cyan/15 text-brand-cyan">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-cyan/15 text-brand-cyan">
                   <Bot className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -562,13 +718,6 @@ export function StudentDashboardPage() {
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-brand-cyan" aria-hidden="true" />
             </div>
-          </Link>
-
-          <Link to="/explore" className="block">
-            <Button variant="outline" size="sm" className="w-full">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              <span>Browse Full Catalog ({books.length})</span>
-            </Button>
           </Link>
         </aside>
       </div>
