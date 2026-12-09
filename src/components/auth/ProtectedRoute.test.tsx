@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as envModule from '@/config/env'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { useAuthStore } from '@/stores/useAuthStore'
+
+describe('ProtectedRoute authorization checks', () => {
+  beforeEach(() => {
+    vi.spyOn(envModule, 'isSupabaseConfigured').mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    useAuthStore.setState({
+      session: null,
+      user: null,
+      role: null,
+      loading: false,
+      initialized: true,
+    })
+  })
+
+  it('redirects unauthenticated users to /login when Supabase Auth is active', () => {
+    useAuthStore.setState({
+      session: null,
+      user: null,
+      role: null,
+      loading: false,
+      initialized: true,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/student/dashboard']}>
+        <Routes>
+          <Route path="/login" element={<div>Login Gate</div>} />
+          <Route
+            path="/student/dashboard"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <div>Student Secret</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Login Gate')).toBeInTheDocument()
+    expect(screen.queryByText('Student Secret')).not.toBeInTheDocument()
+  })
+
+  it('blocks student sessions from accessing librarian administration routes', () => {
+    useAuthStore.setState({
+      session: { access_token: 'tok', user: { id: 'u1' } } as never,
+      user: { id: 'u1' } as never,
+      role: 'student',
+      loading: false,
+      initialized: true,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/admin/dashboard']}>
+        <Routes>
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute requiredRole="librarian">
+                <div>Admin Console</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Librarian Authorization Required')).toBeInTheDocument()
+    expect(screen.queryByText('Admin Console')).not.toBeInTheDocument()
+  })
+})

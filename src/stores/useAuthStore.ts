@@ -1,0 +1,269 @@
+import type { Session, User } from '@supabase/supabase-js'
+import { create } from 'zustand'
+import { isSupabaseConfigured } from '@/config/env'
+import { getSupabaseClient } from '@/lib/supabase/client'
+import type { AppRole, BookDifficultyDb, Database } from '@/types/database'
+
+type ProfileRow = Database['public']['Tables']['profiles']['Row']
+type StudentProfileRow = Database['public']['Tables']['student_profiles']['Row']
+
+interface AuthState {
+  session: Session | null
+  user: User | null
+  role: AppRole | null
+  profile: ProfileRow | null
+  studentProfile: StudentProfileRow | null
+  loading: boolean
+  initialized: boolean
+  error: string | null
+  initialize: () => Promise<void>
+  refreshIdentity: (session: Session | null) => Promise<void>
+  signInWithPassword: (params: {
+    email: string
+    password: string
+  }) => Promise<{ ok: boolean; role: AppRole | null; error?: string }>
+  signUpStudent: (params: {
+    fullName: string
+    email: string
+    studentCode: string
+    department: string
+    academicYear: string
+    password: string
+  }) => Promise<{ ok: boolean; requiresVerification: boolean; error?: string }>
+  resendVerification: (email: string) => Promise<{ ok: boolean; error?: string }>
+  requestPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>
+  updatePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>
+  saveOnboarding: (params: {
+    department: string
+    academicYear: string
+    interests: string[]
+    preferredDifficulty: BookDifficultyDb
+  }) => Promise<{ ok: boolean; error?: string }>
+  signOut: () => Promise<void>
+}
+
+let listenerRegistered = false
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  session: null,
+  user: null,
+  role: null,
+  profile: null,
+  studentProfile: null,
+  loading: false,
+  initialized: !isSupabaseConfigured(),
+  error: null,
+
+  refreshIdentity: async (session) => {
+    const supabase = getSupabaseClient()
+    if (!supabase || !session?.user) {
+      set({
+        session: null,
+        user: null,
+        role: null,
+        profile: null,
+        studentProfile: null,
+        loading: false,
+        initialized: true,
+      })
+      return
+    }
+
+    set({ loading: true, error: null })
+    try {
+      const uid = session.user.id
+      const [{ data: roleRow }, { data: profileRow }, { data: studentRow }] = await Promise.all([
+        supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
+        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
+      ])
+
+      const roleData = roleRow as { role: AppRole } | null
+      set({
+        session,
+        user: session.user,
+        role: roleData?.role ?? 'student',
+        profile: (profileRow as ProfileRow | null) ?? null,
+        studentProfile: (studentRow as StudentProfileRow | null) ?? null,
+        loading: false,
+        initialized: true,
+      })
+    } catch (err) {
+      set({
+        error: err instanceof Error ? err.message : 'Failed to load user authorization profile.',
+        loading: false,
+        initialized: true,
+      })
+    }
+  },
+
+  initialize: async () => {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      set({ initialized: true, loading: false })
+      return
+    }
+
+    if (!listenerRegistered) {
+      listenerRegistered = true
+      supabase.auth.onAuthStateChange((_event, nextSession) => {
+        void get().refreshIdentity(nextSession)
+      })
+    }
+
+    set({ loading: true })
+    const { data, error } = await supabase.auth.getSession()
+    if (error) {
+      set({ error: error.message, loading: false, initialized: true })
+      return
+    }
+    await get().refreshIdentity(data.session)
+  },
+
+  signInWithPassword: async ({ email, password }) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      return { ok: false, role: null, error: 'Supabase Auth is not configured.' }
+    }
+    set({ loading: true, error: null })
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+    if (error) {
+      set({ loading: false, error: error.message })
+      return { ok: false, role: null, error: error.message }
+    }
+    await get().refreshIdentity(data.session)
+    return { ok: true, role: get().role }
+  },
+
+  signUpStudent: async ({ fullName, email, studentCode, department, academicYear, password }) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      return {
+        ok: false,
+        requiresVerification: false,
+        error: 'Supabase Auth is not configured.',
+      }
+    }
+    set({ loading: true, error: null })
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        emailRedirectTo:
+          typeof window !== 'undefined' ? `${window.location.origin}/onboarding` : undefined,
+        // Never send role from client; Postgres trigger enforces 'student' role
+        data: {
+          full_name: fullName.trim(),
+          student_code: studentCode.trim().toUpperCase(),
+          department,
+          academic_year: academicYear,
+        },
+      },
+    })
+    if (error) {
+      set({ loading: false, error: error.message })
+      return { ok: false, requiresVerification: false, error: error.message }
+    }
+
+    if (data.session) {
+      await get().refreshIdentity(data.session)
+      return { ok: true, requiresVerification: false }
+    }
+
+    set({ loading: false })
+    return { ok: true, requiresVerification: true }
+  },
+
+  resendVerification: async (email) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+    })
+    return error ? { ok: false, error: error.message } : { ok: true }
+  },
+
+  requestPasswordReset: async (email) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
+    set({ loading: true, error: null })
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo:
+        typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined,
+    })
+    set({ loading: false, error: error?.message ?? null })
+    return error ? { ok: false, error: error.message } : { ok: true }
+  },
+
+  updatePassword: async (newPassword) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
+    set({ loading: true, error: null })
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    set({ loading: false, error: error?.message ?? null })
+    return error ? { ok: false, error: error.message } : { ok: true }
+  },
+
+  saveOnboarding: async ({ department, academicYear, interests, preferredDifficulty }) => {
+    const supabase = getSupabaseClient()
+    const uid = get().user?.id
+    if (!supabase || !uid) {
+      return { ok: false, error: 'Authenticated session required.' }
+    }
+
+    const { error: spErr } = await supabase
+      .from('student_profiles')
+      .update({
+        department,
+        academic_year: academicYear,
+        preferred_difficulty: preferredDifficulty,
+        onboarding_completed: true,
+      })
+      .eq('user_id', uid)
+
+    if (spErr) {
+      return { ok: false, error: spErr.message }
+    }
+
+    const { error: delErr } = await supabase.from('user_interests').delete().eq('student_id', uid)
+    if (delErr) {
+      return { ok: false, error: delErr.message }
+    }
+
+    if (interests.length > 0) {
+      const { error: insErr } = await supabase.from('user_interests').insert(
+        interests.map((subject) => ({
+          student_id: uid,
+          subject,
+          weight: 1.0,
+        })),
+      )
+      if (insErr) {
+        return { ok: false, error: insErr.message }
+      }
+    }
+
+    await get().refreshIdentity(get().session)
+    return { ok: true }
+  },
+
+  signOut: async () => {
+    const supabase = getSupabaseClient()
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
+    set({
+      session: null,
+      user: null,
+      role: null,
+      profile: null,
+      studentProfile: null,
+      loading: false,
+      error: null,
+    })
+  },
+}))

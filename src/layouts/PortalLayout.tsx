@@ -22,6 +22,8 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Badge, BrandMark, Button, ThemeToggle } from '@/components/ui'
+import { isSupabaseConfigured } from '@/config/env'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { cn } from '@/utils/cn'
 
@@ -79,8 +81,24 @@ export function PortalLayout({
   const markNotificationRead = useLibraryStore((state) => state.markNotificationRead)
   const markAllNotificationsRead = useLibraryStore((state) => state.markAllNotificationsRead)
   const setDemoRole = useLibraryStore((state) => state.setDemoRole)
+  const authProfile = useAuthStore((state) => state.profile)
+  const authStudentProfile = useAuthStore((state) => state.studentProfile)
+  const signOutAuth = useAuthStore((state) => state.signOut)
+  const supabaseReady = isSupabaseConfigured()
 
   const activeStudent = students.find((s) => s.id === activeStudentId) ?? students[0]
+  const displayName =
+    supabaseReady && authProfile
+      ? authProfile.full_name
+      : portalKind === 'student'
+        ? activeStudent.name
+        : 'Librarian Demo'
+  const displayCode =
+    supabaseReady && authStudentProfile
+      ? authStudentProfile.student_code
+      : portalKind === 'student'
+        ? activeStudent.studentCode
+        : 'Staff Portal'
   const myNotifications = notifications.filter((n) => n.studentId === activeStudentId)
   const unreadCount = myNotifications.filter((n) => !n.read).length
 
@@ -288,16 +306,14 @@ export function PortalLayout({
             )}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xs font-bold text-white">
-              {portalKind === 'student' ? activeStudent.name.slice(0, 1) : 'L'}
+              {displayName.slice(0, 1)}
             </span>
             {!collapsed ? (
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[var(--is-text)]">
-                  {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+                  {displayName}
                 </p>
-                <p className="truncate text-[10px] text-[var(--is-text-muted)]">
-                  {portalKind === 'student' ? activeStudent.studentCode : 'Staff Portal'}
-                </p>
+                <p className="truncate text-[10px] text-[var(--is-text-muted)]">{displayCode}</p>
               </div>
             ) : null}
           </Link>
@@ -306,7 +322,10 @@ export function PortalLayout({
             to="/"
             title="Logout to public home"
             aria-label="Logout"
-            onClick={() => setDemoRole('guest')}
+            onClick={() => {
+              setDemoRole('guest')
+              void signOutAuth()
+            }}
             className={cn(
               'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-brand-error',
               collapsed && 'justify-center px-2',
@@ -479,11 +498,9 @@ export function PortalLayout({
                 className="hidden cursor-pointer items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] hover:border-[var(--is-border-strong)] sm:inline-flex"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
-                  {portalKind === 'student' ? activeStudent.name.slice(0, 1) : 'L'}
+                  {displayName.slice(0, 1)}
                 </span>
-                <span className="max-w-24 truncate">
-                  {portalKind === 'student' ? activeStudent.name.split(' ')[0] : 'Librarian'}
-                </span>
+                <span className="max-w-24 truncate">{displayName.split(' ')[0]}</span>
               </button>
 
               {profileMenuOpen ? (
@@ -494,10 +511,12 @@ export function PortalLayout({
                 >
                   <div className="border-b border-[var(--is-border)] px-3 py-2">
                     <p className="truncate text-xs font-bold text-[var(--is-text)]">
-                      {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+                      {displayName}
                     </p>
                     <p className="truncate text-[11px] text-[var(--is-text-muted)]">
-                      {portalKind === 'student' ? activeStudent.department : 'Administration Mode'}
+                      {portalKind === 'student'
+                        ? (authStudentProfile?.department ?? activeStudent.department)
+                        : 'Administration Mode'}
                     </p>
                   </div>
                   <div className="space-y-1 pt-1.5">
@@ -509,29 +528,32 @@ export function PortalLayout({
                       <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Profile & Settings</span>
                     </Link>
-                    <Link
-                      to={portalKind === 'student' ? '/admin/dashboard' : '/student/dashboard'}
-                      onClick={() => {
-                        setDemoRole(portalKind === 'student' ? 'librarian' : 'student')
-                        setProfileMenuOpen(false)
-                      }}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
-                    >
-                      {portalKind === 'student' ? (
-                        <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
-                      ) : (
-                        <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
-                      )}
-                      <span>
-                        {portalKind === 'student'
-                          ? 'Switch to Librarian Demo'
-                          : 'Switch to Student Demo'}
-                      </span>
-                    </Link>
+                    {!supabaseReady ? (
+                      <Link
+                        to={portalKind === 'student' ? '/admin/dashboard' : '/student/dashboard'}
+                        onClick={() => {
+                          setDemoRole(portalKind === 'student' ? 'librarian' : 'student')
+                          setProfileMenuOpen(false)
+                        }}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
+                      >
+                        {portalKind === 'student' ? (
+                          <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                        ) : (
+                          <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                        )}
+                        <span>
+                          {portalKind === 'student'
+                            ? 'Switch to Librarian Demo'
+                            : 'Switch to Student Demo'}
+                        </span>
+                      </Link>
+                    ) : null}
                     <Link
                       to="/"
                       onClick={() => {
                         setDemoRole('guest')
+                        void signOutAuth()
                         setProfileMenuOpen(false)
                       }}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-brand-error hover:bg-[var(--is-surface-muted)]"

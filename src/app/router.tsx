@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Container } from '@/components/layout'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { ErrorBoundary, Skeleton } from '@/components/ui'
@@ -143,8 +144,15 @@ export function AppRouter() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Student Portal (9 routes) */}
-        <Route path="student" element={<StudentPortalShell />}>
+        {/* Student Portal (Protected when Supabase Auth is active) */}
+        <Route
+          path="student"
+          element={
+            <ProtectedRoute requiredRole="student">
+              <StudentPortalShell />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/student/dashboard" replace />} />
           <Route
             path="dashboard"
@@ -221,8 +229,15 @@ export function AppRouter() {
           />
         </Route>
 
-        {/* Librarian Portal (11 routes) */}
-        <Route path="admin" element={<LibrarianPortalShell />}>
+        {/* Librarian Portal (Librarian Role Required when Supabase Auth is active) */}
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute requiredRole="librarian">
+              <LibrarianPortalShell />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route
             path="dashboard"
