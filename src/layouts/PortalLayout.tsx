@@ -26,14 +26,20 @@ export interface PortalLayoutProps {
   portalTitle: string
   portalKind: 'student' | 'librarian'
   navItems: PortalNavItem[]
+  defaultCollapsed?: boolean
 }
 
 /**
  * Shared responsive shell for the Student and Librarian portals with slim collapsible sidebar and smart header.
  */
-export function PortalLayout({ portalTitle, portalKind, navItems }: PortalLayoutProps) {
+export function PortalLayout({
+  portalTitle,
+  portalKind,
+  navItems,
+  defaultCollapsed = false,
+}: PortalLayoutProps) {
   const navigate = useNavigate()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -58,7 +64,7 @@ export function PortalLayout({ portalTitle, portalKind, navItems }: PortalLayout
       <aside
         aria-label={`${portalTitle} navigation`}
         className={cn(
-          'hidden shrink-0 flex-col justify-between border-r border-[var(--is-border)] bg-[var(--is-surface)] transition-all duration-200 lg:flex',
+          'hidden shrink-0 flex-col justify-between border-r border-[var(--is-border)] bg-[var(--is-surface)] transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[74px]' : 'w-60',
         )}
       >
@@ -113,16 +119,28 @@ export function PortalLayout({ portalTitle, portalKind, navItems }: PortalLayout
         </div>
 
         <div className="space-y-2 border-t border-[var(--is-border)] p-3">
-          {!collapsed ? (
-            <div className="rounded-xl bg-[var(--is-surface-muted)] p-2.5">
-              <p className="truncate text-xs font-semibold text-[var(--is-text)]">
-                {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
-              </p>
-              <p className="truncate text-[11px] text-[var(--is-text-muted)]">
-                {portalKind === 'student' ? activeStudent.studentCode : 'Demonstration Staff Mode'}
-              </p>
-            </div>
-          ) : null}
+          <Link
+            to={portalKind === 'student' ? '/student/settings' : '/admin/settings'}
+            title={portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+            className={cn(
+              'flex items-center gap-2.5 rounded-xl bg-[var(--is-surface-muted)] p-2 transition-colors hover:bg-[var(--is-surface-soft)]',
+              collapsed && 'justify-center',
+            )}
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xs font-bold text-white">
+              {portalKind === 'student' ? activeStudent.name.slice(0, 1) : 'L'}
+            </span>
+            {!collapsed ? (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-[var(--is-text)]">
+                  {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+                </p>
+                <p className="truncate text-[10px] text-[var(--is-text-muted)]">
+                  {portalKind === 'student' ? activeStudent.studentCode : 'Demo Staff'}
+                </p>
+              </div>
+            ) : null}
+          </Link>
 
           <div className="flex flex-col gap-1">
             <Link

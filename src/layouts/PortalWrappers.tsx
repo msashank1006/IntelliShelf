@@ -44,7 +44,14 @@ export function StudentPortalShell() {
     { label: 'Settings', to: '/student/settings', icon: Settings },
   ]
 
-  return <PortalLayout portalTitle="Student Portal" portalKind="student" navItems={items} />
+  return (
+    <PortalLayout
+      portalTitle="Student Portal"
+      portalKind="student"
+      navItems={items}
+      defaultCollapsed
+    />
+  )
 }
 
 /**

@@ -12,7 +12,7 @@ export function Card({ interactive = false, className, children, ...props }: Car
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-6 shadow-[var(--is-shadow-sm)] transition-all duration-200',
+        'rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-6 shadow-[var(--is-shadow-sm)] transition-[transform,box-shadow,border-color] duration-200',
         interactive &&
           'hover:-translate-y-0.5 hover:border-[var(--is-border-strong)] hover:shadow-[var(--is-shadow-md)]',
         className,
