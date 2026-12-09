@@ -26,6 +26,7 @@ export function StudentPortalShell() {
       children: [
         { label: 'Overview', to: '/student/dashboard', end: true },
         { label: 'Continue Reading', to: '/student/dashboard/reading' },
+        { label: 'Discover Collections', to: '/student/dashboard/collections' },
       ],
     },
     { label: 'Explore Books', to: '/explore', icon: BookOpen },

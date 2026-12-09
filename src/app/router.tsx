@@ -32,6 +32,11 @@ const ContinueReadingPage = lazy(() =>
     default: m.ContinueReadingPage,
   })),
 )
+const DiscoverCollectionsPage = lazy(() =>
+  import('@/pages/student/DiscoverCollectionsPage').then((m) => ({
+    default: m.DiscoverCollectionsPage,
+  })),
+)
 const MyLibraryPage = lazy(() =>
   import('@/pages/student/MyLibraryPage').then((m) => ({ default: m.MyLibraryPage })),
 )
@@ -154,6 +159,14 @@ export function AppRouter() {
             element={
               <LazyBoundary>
                 <ContinueReadingPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="dashboard/collections"
+            element={
+              <LazyBoundary>
+                <DiscoverCollectionsPage />
               </LazyBoundary>
             }
           />
