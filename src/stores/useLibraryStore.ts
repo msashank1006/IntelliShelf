@@ -805,7 +805,6 @@ export const useLibraryStore = create<LibraryStore>()(
         try {
           const authState = useAuthStore.getState()
           const userId = authState.user?.id
-          const role = authState.role
 
           const [{ books, copies, bookUuidToKey, copyUuidToKey }, remoteLayout, remoteSettings] =
             await Promise.all([
@@ -823,11 +822,18 @@ export const useLibraryStore = create<LibraryStore>()(
           if (remoteLayout) patch.layout = remoteLayout
           if (remoteSettings) patch.settings = remoteSettings
 
-          if (userId) {
+          const currentAuth = useAuthStore.getState()
+          if (userId && currentAuth.session && currentAuth.user?.id === userId) {
             const [circulation, personal] = await Promise.all([
               fetchCirculationAndNotifications({ bookUuidToKey, copyUuidToKey }),
               fetchPersonalLibraryState({ userId, bookUuidToKey }),
             ])
+            // Discard results if user signed out or changed identity while requests were in flight
+            const latestAuth = useAuthStore.getState()
+            if (!latestAuth.session || latestAuth.user?.id !== userId) {
+              set(patch)
+              return
+            }
             patch.transactions = circulation.transactions
             patch.reservations = circulation.reservations
             patch.notifications = circulation.notifications
@@ -837,7 +843,7 @@ export const useLibraryStore = create<LibraryStore>()(
             patch.recentlyViewedIds = personal.recentlyViewedIds
             patch.activeStudentId = userId
 
-            if (role === 'librarian') {
+            if (latestAuth.role === 'librarian') {
               patch.students = await fetchStudentsDirectory()
             }
           }

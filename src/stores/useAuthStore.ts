@@ -15,9 +15,10 @@ interface AuthState {
   studentProfile: StudentProfileRow | null
   loading: boolean
   initialized: boolean
+  signingOut: boolean
   error: string | null
   initialize: () => Promise<void>
-  refreshIdentity: (session: Session | null) => Promise<void>
+  refreshIdentity: (session: Session | null) => Promise<AppRole | null>
   signInWithPassword: (params: {
     email: string
     password: string
@@ -43,6 +44,8 @@ interface AuthState {
 }
 
 let listenerRegistered = false
+let inFlightToken: string | null = null
+let inFlightRolePromise: Promise<AppRole | null> | null = null
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
@@ -52,11 +55,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   studentProfile: null,
   loading: false,
   initialized: !isSupabaseConfigured(),
+  signingOut: false,
   error: null,
 
   refreshIdentity: async (session) => {
     const supabase = getSupabaseClient()
     if (!supabase || !session?.user) {
+      inFlightToken = null
+      inFlightRolePromise = null
       set({
         session: null,
         user: null,
@@ -66,36 +72,66 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
         initialized: true,
       })
-      return
+      return null
     }
 
-    set({ loading: true, error: null })
-    try {
-      await supabase.realtime.setAuth(session.access_token)
-      const uid = session.user.id
-      const [{ data: roleRow }, { data: profileRow }, { data: studentRow }] = await Promise.all([
-        supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
-        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
-      ])
-
-      const roleData = roleRow as { role: AppRole } | null
-      set({
-        session,
-        user: session.user,
-        role: roleData?.role ?? 'student',
-        profile: (profileRow as ProfileRow | null) ?? null,
-        studentProfile: (studentRow as StudentProfileRow | null) ?? null,
-        loading: false,
-        initialized: true,
-      })
-    } catch (err) {
-      set({
-        error: err instanceof Error ? err.message : 'Failed to load user authorization profile.',
-        loading: false,
-        initialized: true,
-      })
+    if (inFlightToken === session.access_token && inFlightRolePromise) {
+      return inFlightRolePromise
     }
+
+    const work = (async (): Promise<AppRole | null> => {
+      set({ loading: true, signingOut: false, error: null })
+      try {
+        void supabase.realtime.setAuth(session.access_token).catch(() => undefined)
+        const uid = session.user.id
+        const [roleRes, { data: profileRow }, { data: studentRow }] = await Promise.all([
+          supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
+          supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+          supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
+        ])
+
+        let roleData = roleRes.data as { role: AppRole } | null
+        if (roleRes.error || !roleData) {
+          const retryRole = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', uid)
+            .maybeSingle()
+          if (retryRole.data) {
+            roleData = retryRole.data as { role: AppRole }
+          }
+        }
+
+        const resolvedRole: AppRole = roleData?.role ?? 'student'
+        set({
+          session,
+          user: session.user,
+          role: resolvedRole,
+          profile: (profileRow as ProfileRow | null) ?? null,
+          studentProfile: (studentRow as StudentProfileRow | null) ?? null,
+          loading: false,
+          initialized: true,
+          signingOut: false,
+        })
+        return resolvedRole
+      } catch (err) {
+        set({
+          error: err instanceof Error ? err.message : 'Failed to load user authorization profile.',
+          loading: false,
+          initialized: true,
+        })
+        return get().role
+      } finally {
+        if (inFlightToken === session.access_token) {
+          inFlightToken = null
+          inFlightRolePromise = null
+        }
+      }
+    })()
+
+    inFlightToken = session.access_token
+    inFlightRolePromise = work
+    return work
   },
 
   initialize: async () => {
@@ -135,8 +171,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: false, error: error.message })
       return { ok: false, role: null, error: error.message }
     }
-    await get().refreshIdentity(data.session)
-    return { ok: true, role: get().role }
+    const resolvedRole = await get().refreshIdentity(data.session)
+    return { ok: true, role: resolvedRole }
   },
 
   signUpStudent: async ({ fullName, email, studentCode, department, academicYear, password }) => {
@@ -254,10 +290,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     const supabase = getSupabaseClient()
-    if (supabase) {
-      await supabase.auth.signOut()
-    }
+    inFlightToken = null
+    inFlightRolePromise = null
     set({
+      signingOut: true,
       session: null,
       user: null,
       role: null,
@@ -266,5 +302,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       loading: false,
       error: null,
     })
+    if (supabase) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+    }
+    setTimeout(() => {
+      if (!get().session) set({ signingOut: false })
+    }, 150)
   },
 }))

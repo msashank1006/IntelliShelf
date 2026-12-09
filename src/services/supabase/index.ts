@@ -1,6 +1,7 @@
 export * from './adminService'
 export * from './assistantService'
 export * from './catalogService'
+export * from './chatService'
 export * from './circulationService'
 export * from './layoutService'
 export * from './mappers'

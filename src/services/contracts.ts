@@ -31,9 +31,19 @@ export interface NavigationServiceContract {
   }): Promise<NavigationRoute>
 }
 
+export interface AssistantSendOptions {
+  sessionId?: string
+  recentBookIds?: string[]
+  persist?: boolean
+}
+
 export interface AssistantServiceContract {
   readonly mode: 'local-demo' | 'gemini-proxy'
-  sendMessage(prompt: string, history: AssistantMessage[]): Promise<AssistantMessage>
+  sendMessage(
+    prompt: string,
+    history: AssistantMessage[],
+    options?: AssistantSendOptions,
+  ): Promise<AssistantMessage>
 }
 
 export interface CirculationServiceContract {

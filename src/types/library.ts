@@ -307,5 +307,9 @@ export interface AssistantMessage {
   timestamp: string
   recommendedBookIds?: string[]
   suggestedRouteBookId?: string
+  bookReasons?: Record<string, string>
+  modelUsed?: string
+  groundingSource?: 'gemini-db-grounded' | 'supabase-account-rls' | 'local-catalog-fallback'
   isDemoNotice?: boolean
+  errorCode?: string
 }

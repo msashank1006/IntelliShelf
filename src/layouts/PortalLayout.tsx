@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ElementType, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ElementType,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
 import {
   Bell,
   BookOpen,
@@ -133,6 +140,14 @@ export function PortalLayout({
     navigate(
       searchQuery.trim() ? `/explore?q=${encodeURIComponent(searchQuery.trim())}` : '/explore',
     )
+  }
+
+  const handleLogout = async (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    setProfileMenuOpen(false)
+    setDemoRole('guest')
+    navigate('/', { replace: true })
+    await signOutAuth()
   }
 
   const settingsRoute = portalKind === 'student' ? '/student/settings' : '/admin/settings'
@@ -323,10 +338,7 @@ export function PortalLayout({
             to="/"
             title="Logout to public home"
             aria-label="Logout"
-            onClick={() => {
-              setDemoRole('guest')
-              void signOutAuth()
-            }}
+            onClick={(e) => void handleLogout(e)}
             className={cn(
               'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-brand-error',
               collapsed && 'justify-center px-2',
@@ -558,11 +570,7 @@ export function PortalLayout({
                     ) : null}
                     <Link
                       to="/"
-                      onClick={() => {
-                        setDemoRole('guest')
-                        void signOutAuth()
-                        setProfileMenuOpen(false)
-                      }}
+                      onClick={(e) => void handleLogout(e)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-brand-error hover:bg-[var(--is-surface-muted)]"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

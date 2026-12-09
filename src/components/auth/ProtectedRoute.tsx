@@ -24,10 +24,15 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const role = useAuthStore((s) => s.role)
   const loading = useAuthStore((s) => s.loading)
   const initialized = useAuthStore((s) => s.initialized)
+  const signingOut = useAuthStore((s) => s.signingOut)
 
   // Before Supabase .env.local credentials are provisioned, local frontend routes remain inspectable
   if (!supabaseEnabled) {
     return <>{children}</>
+  }
+
+  if (signingOut) {
+    return null
   }
 
   if (!initialized || loading) {
