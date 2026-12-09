@@ -130,11 +130,21 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(page.getByText(/Book QR ·/)).toBeVisible()
     await page.screenshot({ path: 'docs/screenshots/desktop-qr-scanner.png', fullPage: false })
 
-    // 6. Student Dashboard (Light + Dark) & Top 10 Keyboard Carousel
+    // 6. Student Dashboard (Light + Dark), 6-item sidebar, Notification Bell, & 5-Tab My Library
     await page.goto('/student/dashboard')
     await expect(
       page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
     ).toBeVisible()
+    const studentSidebarLinks = page
+      .getByRole('navigation', { name: 'Primary sidebar links' })
+      .getByRole('link')
+    await expect(studentSidebarLinks).toHaveCount(6)
+
+    // Notification Bell dropdown
+    await page.getByRole('button', { name: /Notifications/i }).click()
+    await expect(page.getByRole('dialog', { name: 'Notifications dropdown' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
     await page.screenshot({
       path: 'docs/screenshots/desktop-student-dashboard.png',
       fullPage: false,
@@ -149,13 +159,31 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     })
     await page.getByRole('button', { name: 'Light theme' }).click()
 
-    // 7. Librarian Dashboard & Layout Editor
+    // Consolidated My Library 5-tab workspace + legacy redirect check
+    await page.goto('/student/favorites')
+    await expect(page).toHaveURL(/\/student\/library\?tab=favorites/)
+    await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible()
+    await page.getByRole('tab', { name: /Reservations/i }).click()
+    await expect(page).toHaveURL(/\/student\/library\?tab=reservations/)
+    await page.getByRole('tab', { name: /Reading Lists/i }).click()
+    await page.getByRole('tab', { name: /Borrowing History/i }).click()
+    await page.getByRole('tab', { name: /Currently Borrowed/i }).click()
+    await page.screenshot({ path: 'docs/screenshots/desktop-my-library.png', fullPage: false })
+
+    // 7. Librarian Dashboard (8-item sidebar + sub-nav tabs) & Layout Editor
     await page.goto('/admin/dashboard')
     await expect(page.getByRole('heading', { name: 'Librarian Dashboard' })).toBeVisible()
+    const adminSidebarLinks = page
+      .getByRole('navigation', { name: 'Primary sidebar links' })
+      .getByRole('link')
+    await expect(adminSidebarLinks).toHaveCount(8)
     await page.screenshot({
       path: 'docs/screenshots/desktop-admin-dashboard.png',
       fullPage: false,
     })
+
+    await page.goto('/admin/books')
+    await expect(page.getByRole('navigation', { name: 'Section sub-navigation' })).toBeVisible()
 
     await page.goto('/admin/layout')
     await expect(page.getByRole('heading', { name: '3D Library Layout Editor' })).toBeVisible()
@@ -200,6 +228,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(
       page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
     ).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Mobile bottom navigation' })).toBeVisible()
     await page.screenshot({
       path: 'docs/screenshots/mobile-student-dashboard.png',
       fullPage: false,

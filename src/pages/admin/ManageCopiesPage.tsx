@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Plus, QrCode, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
@@ -62,6 +63,12 @@ export function ManageCopiesPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav
+        tabs={[
+          { label: 'Book Titles', to: '/admin/books' },
+          { label: 'Physical Copies', to: '/admin/copies' },
+        ]}
+      />
       <div>
         <Badge variant="teal">Copy-Level Tracking</Badge>
         <h1 className="mt-2 font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">

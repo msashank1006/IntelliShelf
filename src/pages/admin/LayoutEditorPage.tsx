@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { z } from 'zod'
+import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import { Badge, Button, Card, ErrorBoundary, Input, Skeleton } from '@/components/ui'
 import { findShortestRoute, validateLibraryLayout } from '@/features/navigation/pathfinding'
 import { useLibraryStore } from '@/stores/useLibraryStore'
@@ -296,6 +297,12 @@ export function LayoutEditorPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav
+        tabs={[
+          { label: '3D Layout Editor', to: '/admin/layout' },
+          { label: 'Racks & Shelves', to: '/admin/locations' },
+        ]}
+      />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Badge variant="teal">Unified 2D / 3D Configuration</Badge>

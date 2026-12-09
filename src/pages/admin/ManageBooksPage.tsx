@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Edit3, Eye, Plus, Search, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import {
   Badge,
   BookCover,
@@ -134,6 +135,12 @@ export function ManageBooksPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav
+        tabs={[
+          { label: 'Book Titles', to: '/admin/books' },
+          { label: 'Physical Copies', to: '/admin/copies' },
+        ]}
+      />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Badge variant="blue">Catalog Administration</Badge>

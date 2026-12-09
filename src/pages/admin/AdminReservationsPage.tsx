@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
+import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
@@ -36,6 +37,12 @@ export function AdminReservationsPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav
+        tabs={[
+          { label: 'Borrow & Return', to: '/admin/transactions' },
+          { label: 'Reservations', to: '/admin/reservations' },
+        ]}
+      />
       <div>
         <Badge variant="warning">Hold Queue (Demo)</Badge>
         <h1 className="mt-2 font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">

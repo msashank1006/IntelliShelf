@@ -1,11 +1,20 @@
-import { useState, type ElementType, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ElementType, type FormEvent } from 'react'
 import {
   Bell,
+  BookOpen,
+  Bot,
+  CheckCheck,
+  Compass,
+  LayoutDashboard,
+  Library,
   LogOut,
   Menu,
+  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
+  QrCode,
   Search,
+  Settings,
   Shield,
   UserRound,
   X,
@@ -26,30 +35,67 @@ export interface PortalLayoutProps {
   portalTitle: string
   portalKind: 'student' | 'librarian'
   navItems: PortalNavItem[]
+  bottomNavItem?: PortalNavItem
   defaultCollapsed?: boolean
 }
 
 /**
- * Shared responsive shell for the Student and Librarian portals with slim collapsible sidebar and smart header.
+ * Shared responsive shell for Student and Librarian portals with compact expandable sidebar,
+ * notification dropdown, profile menu, and mobile bottom navigation.
  */
 export function PortalLayout({
   portalTitle,
   portalKind,
   navItems,
+  bottomNavItem,
   defaultCollapsed = false,
 }: PortalLayoutProps) {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  const notifRef = useRef<HTMLDivElement | null>(null)
+  const profileRef = useRef<HTMLDivElement | null>(null)
 
   const students = useLibraryStore((state) => state.students)
   const activeStudentId = useLibraryStore((state) => state.activeStudentId)
   const notifications = useLibraryStore((state) => state.notifications)
+  const markNotificationRead = useLibraryStore((state) => state.markNotificationRead)
+  const markAllNotificationsRead = useLibraryStore((state) => state.markAllNotificationsRead)
   const setDemoRole = useLibraryStore((state) => state.setDemoRole)
 
   const activeStudent = students.find((s) => s.id === activeStudentId) ?? students[0]
-  const unreadCount = notifications.filter((n) => n.studentId === activeStudentId && !n.read).length
+  const myNotifications = notifications.filter((n) => n.studentId === activeStudentId)
+  const unreadCount = myNotifications.filter((n) => !n.read).length
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false)
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false)
+        setProfileMenuOpen(false)
+        setMoreSheetOpen(false)
+        setMobileDrawerOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
 
   const handleSearch = (event: FormEvent) => {
     event.preventDefault()
@@ -58,9 +104,11 @@ export function PortalLayout({
     )
   }
 
+  const settingsRoute = portalKind === 'student' ? '/student/settings' : '/admin/settings'
+
   return (
     <div className="flex min-h-screen overflow-x-clip bg-[var(--is-bg)] text-[var(--is-text)]">
-      {/* Desktop Sidebar */}
+      {/* Desktop Compact Expandable Sidebar */}
       <aside
         aria-label={`${portalTitle} navigation`}
         className={cn(
@@ -77,6 +125,7 @@ export function PortalLayout({
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               className="cursor-pointer rounded-lg p-1.5 text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]"
             >
               {collapsed ? (
@@ -87,7 +136,7 @@ export function PortalLayout({
             </button>
           </div>
 
-          <nav className="space-y-1 p-2.5">
+          <nav aria-label="Primary sidebar links" className="space-y-1 p-2.5">
             {navItems.map((item) => {
               const Icon = item.icon
               return (
@@ -95,9 +144,10 @@ export function PortalLayout({
                   key={item.to}
                   to={item.to}
                   title={collapsed ? item.label : undefined}
+                  aria-label={item.label}
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                      'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                       isActive
                         ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
                         : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
@@ -105,23 +155,56 @@ export function PortalLayout({
                     )
                   }
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {!collapsed ? <span>{item.label}</span> : null}
-                  </span>
-                  {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
-                    <Badge variant="blue">{item.badgeCount}</Badge>
-                  ) : null}
+                  {({ isActive }) => (
+                    <>
+                      {isActive ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-brand-blue dark:bg-brand-cyan"
+                        />
+                      ) : null}
+                      <span className="flex items-center gap-3">
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {!collapsed ? <span>{item.label}</span> : null}
+                      </span>
+                      {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
+                        <Badge variant="blue">{item.badgeCount}</Badge>
+                      ) : null}
+                    </>
+                  )}
                 </NavLink>
               )
             })}
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-[var(--is-border)] p-3">
+        {/* Bottom Sidebar: Settings, Profile Avatar & Logout */}
+        <div className="space-y-1.5 border-t border-[var(--is-border)] p-2.5">
+          {bottomNavItem ? (
+            <NavLink
+              to={bottomNavItem.to}
+              title={collapsed ? bottomNavItem.label : undefined}
+              aria-label={bottomNavItem.label}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
+                    : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                  collapsed && 'justify-center px-2',
+                )
+              }
+            >
+              <bottomNavItem.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {!collapsed ? <span>{bottomNavItem.label}</span> : null}
+            </NavLink>
+          ) : null}
+
           <Link
-            to={portalKind === 'student' ? '/student/settings' : '/admin/settings'}
-            title={portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+            to={settingsRoute}
+            title={
+              portalKind === 'student' ? `${activeStudent.name} · Profile` : 'Librarian Profile'
+            }
             className={cn(
               'flex items-center gap-2.5 rounded-xl bg-[var(--is-surface-muted)] p-2 transition-colors hover:bg-[var(--is-surface-soft)]',
               collapsed && 'justify-center',
@@ -136,60 +219,46 @@ export function PortalLayout({
                   {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
                 </p>
                 <p className="truncate text-[10px] text-[var(--is-text-muted)]">
-                  {portalKind === 'student' ? activeStudent.studentCode : 'Demo Staff'}
+                  {portalKind === 'student' ? activeStudent.studentCode : 'Staff Portal'}
                 </p>
               </div>
             ) : null}
           </Link>
 
-          <div className="flex flex-col gap-1">
-            <Link
-              to={portalKind === 'student' ? '/admin/dashboard' : '/student/dashboard'}
-              title="Switch portal"
-              onClick={() => setDemoRole(portalKind === 'student' ? 'librarian' : 'student')}
-              className={cn(
-                'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]',
-                collapsed && 'justify-center px-2',
-              )}
-            >
-              {portalKind === 'student' ? (
-                <Shield className="h-4 w-4 shrink-0 text-brand-teal" aria-hidden="true" />
-              ) : (
-                <UserRound className="h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
-              )}
-              {!collapsed ? (
-                <span>{portalKind === 'student' ? 'Librarian Demo' : 'Student Demo'}</span>
-              ) : null}
-            </Link>
-
-            <Link
-              to="/"
-              title="Exit portal to public home"
-              onClick={() => setDemoRole('guest')}
-              className={cn(
-                'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-brand-error',
-                collapsed && 'justify-center px-2',
-              )}
-            >
-              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!collapsed ? <span>Exit Portal</span> : null}
-            </Link>
-          </div>
+          <Link
+            to="/"
+            title="Logout to public home"
+            aria-label="Logout"
+            onClick={() => setDemoRole('guest')}
+            className={cn(
+              'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-brand-error',
+              collapsed && 'justify-center px-2',
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!collapsed ? <span>Logout</span> : null}
+          </Link>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--is-border)] bg-[var(--is-surface)]/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--is-border)] bg-[var(--is-surface)]/95 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open portal navigation"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text)] lg:hidden"
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {portalKind === 'librarian' ? (
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                aria-label="Open portal navigation"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text)] lg:hidden"
+              >
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <Link to="/student/dashboard" className="lg:hidden" aria-label="IntelliShelf Home">
+                <BrandMark variant="compact" />
+              </Link>
+            )}
             <div className="hidden sm:block">
               <p className="font-display text-sm font-bold text-[var(--is-text)]">{portalTitle}</p>
               <p className="text-[11px] text-[var(--is-text-muted)]">
@@ -216,39 +285,335 @@ export function PortalLayout({
           </form>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/student/notifications"
-              aria-label={`Notifications (${unreadCount} unread)`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              {unreadCount > 0 ? (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
+            {/* Quick Mobile Shortcuts for AI Assistant & QR Scanner */}
+            {portalKind === 'student' ? (
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <Link
+                  to="/student/scan"
+                  aria-label="QR Scanner"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-brand-teal"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/assistant"
+                  aria-label="AI Assistant"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-brand-blue dark:text-brand-cyan"
+                >
+                  <Bot className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            ) : null}
+
+            {/* Notification Bell + Dropdown Panel */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen((o) => !o)
+                  setProfileMenuOpen(false)
+                }}
+                aria-expanded={notificationsOpen}
+                aria-label={`Notifications (${unreadCount} unread)`}
+                className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+
+              {notificationsOpen ? (
+                <div
+                  role="dialog"
+                  aria-label="Notifications dropdown"
+                  className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-3.5 shadow-[var(--is-shadow-md)]"
+                >
+                  <div className="mb-2.5 flex items-center justify-between border-b border-[var(--is-border)] pb-2">
+                    <span className="font-display text-sm font-bold text-[var(--is-text)]">
+                      Notifications ({unreadCount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={markAllNotificationsRead}
+                      disabled={unreadCount === 0}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-brand-blue disabled:opacity-40 dark:text-brand-cyan"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Mark all read</span>
+                    </button>
+                  </div>
+
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
+                    {myNotifications.slice(0, 4).map((item) => (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          'rounded-xl border p-2.5 text-xs',
+                          item.read
+                            ? 'border-[var(--is-border)] bg-[var(--is-surface)]'
+                            : 'border-brand-blue/30 bg-brand-blue/5',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-semibold text-[var(--is-text)]">{item.title}</p>
+                          {!item.read ? (
+                            <button
+                              type="button"
+                              onClick={() => markNotificationRead(item.id)}
+                              className="cursor-pointer text-[10px] font-semibold text-brand-blue dark:text-brand-cyan"
+                            >
+                              Read
+                            </button>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-[var(--is-text-muted)]">{item.message}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-2.5 border-t border-[var(--is-border)] pt-2 text-center">
+                    <Link
+                      to="/student/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+                    >
+                      View all notifications →
+                    </Link>
+                  </div>
+                </div>
               ) : null}
-            </Link>
+            </div>
+
             <ThemeToggle />
-            <Link
-              to={portalKind === 'student' ? '/student/settings' : '/admin/settings'}
-              className="hidden items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] sm:inline-flex"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
-                {portalKind === 'student' ? activeStudent.name.slice(0, 1) : 'L'}
-              </span>
-              <span className="max-w-28 truncate">
-                {portalKind === 'student' ? activeStudent.name.split(' ')[0] : 'Librarian'}
-              </span>
-            </Link>
+
+            {/* Profile Dropdown Menu */}
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen((o) => !o)
+                  setNotificationsOpen(false)
+                }}
+                aria-expanded={profileMenuOpen}
+                aria-label="Profile menu"
+                className="hidden cursor-pointer items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] hover:border-[var(--is-border-strong)] sm:inline-flex"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
+                  {portalKind === 'student' ? activeStudent.name.slice(0, 1) : 'L'}
+                </span>
+                <span className="max-w-24 truncate">
+                  {portalKind === 'student' ? activeStudent.name.split(' ')[0] : 'Librarian'}
+                </span>
+              </button>
+
+              {profileMenuOpen ? (
+                <div
+                  role="menu"
+                  aria-label="Account menu"
+                  className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-2 shadow-[var(--is-shadow-md)]"
+                >
+                  <div className="border-b border-[var(--is-border)] px-3 py-2">
+                    <p className="truncate text-xs font-bold text-[var(--is-text)]">
+                      {portalKind === 'student' ? activeStudent.name : 'Librarian Demo'}
+                    </p>
+                    <p className="truncate text-[11px] text-[var(--is-text-muted)]">
+                      {portalKind === 'student' ? activeStudent.department : 'Administration Mode'}
+                    </p>
+                  </div>
+                  <div className="space-y-1 pt-1.5">
+                    <Link
+                      to={settingsRoute}
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
+                    >
+                      <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Profile & Settings</span>
+                    </Link>
+                    <Link
+                      to={portalKind === 'student' ? '/admin/dashboard' : '/student/dashboard'}
+                      onClick={() => {
+                        setDemoRole(portalKind === 'student' ? 'librarian' : 'student')
+                        setProfileMenuOpen(false)
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
+                    >
+                      {portalKind === 'student' ? (
+                        <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                      ) : (
+                        <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                      )}
+                      <span>
+                        {portalKind === 'student'
+                          ? 'Switch to Librarian Demo'
+                          : 'Switch to Student Demo'}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/"
+                      onClick={() => {
+                        setDemoRole('guest')
+                        setProfileMenuOpen(false)
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-brand-error hover:bg-[var(--is-surface-muted)]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Logout</span>
+                    </Link>
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
 
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main
+          id="main-content"
+          className={cn(
+            'min-w-0 flex-1 p-4 sm:p-6 lg:p-8',
+            portalKind === 'student' && 'pb-24 lg:pb-8',
+          )}
+        >
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Student Mobile Compact Bottom Navigation */}
+      {portalKind === 'student' ? (
+        <nav
+          aria-label="Mobile bottom navigation"
+          className="fixed right-0 bottom-0 left-0 z-40 grid h-16 grid-cols-5 border-t border-[var(--is-border)] bg-[var(--is-surface)]/95 backdrop-blur-md lg:hidden"
+        >
+          {[
+            { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+            { label: 'Explore', to: '/explore', icon: BookOpen },
+            { label: 'Navigate', to: '/navigate', icon: Compass },
+            { label: 'My Library', to: '/student/library', icon: Library },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex flex-col items-center justify-center gap-1 text-[10px] font-medium',
+                    isActive
+                      ? 'text-brand-blue dark:text-brand-cyan'
+                      : 'text-[var(--is-text-muted)]',
+                  )
+                }
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span>{item.label}</span>
+              </NavLink>
+            )
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreSheetOpen((o) => !o)}
+            aria-expanded={moreSheetOpen}
+            className={cn(
+              'flex cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-medium',
+              moreSheetOpen
+                ? 'text-brand-blue dark:text-brand-cyan'
+                : 'text-[var(--is-text-muted)]',
+            )}
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>More</span>
+          </button>
+        </nav>
+      ) : null}
+
+      {/* Mobile "More" Bottom Sheet for Student Portal */}
+      {moreSheetOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMoreSheetOpen(false)}
+          />
+          <div className="relative z-10 w-full rounded-t-3xl border-t border-[var(--is-border)] bg-[var(--is-surface)] p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="font-display text-base font-bold text-[var(--is-text)]">
+                Quick Tools & Account
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreSheetOpen(false)}
+                aria-label="Close more menu"
+                className="rounded-lg p-1.5 text-[var(--is-text-muted)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                to="/assistant"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <Bot className="h-4 w-4 text-brand-blue dark:text-brand-cyan" aria-hidden="true" />
+                <span>AI Assistant</span>
+              </Link>
+              <Link
+                to="/student/scan"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <QrCode className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+                <span>QR Scanner</span>
+              </Link>
+              <Link
+                to="/student/recommendations"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <BookOpen className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <span>Recommendations</span>
+              </Link>
+              <Link
+                to="/student/settings"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <Settings className="h-4 w-4 text-[var(--is-text-secondary)]" aria-hidden="true" />
+                <span>Profile & Settings</span>
+              </Link>
+            </div>
+            <div className="mt-3 flex gap-2 border-t border-[var(--is-border)] pt-3">
+              <Link
+                to="/admin/dashboard"
+                onClick={() => {
+                  setDemoRole('librarian')
+                  setMoreSheetOpen(false)
+                }}
+                className="flex-1"
+              >
+                <Button variant="outline" size="sm" className="w-full">
+                  Librarian Demo
+                </Button>
+              </Link>
+              <Link
+                to="/"
+                onClick={() => {
+                  setDemoRole('guest')
+                  setMoreSheetOpen(false)
+                }}
+                className="flex-1"
+              >
+                <Button variant="ghost" size="sm" className="w-full">
+                  Exit Portal
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Mobile Drawer (Librarian Portal) */}
       {mobileDrawerOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div

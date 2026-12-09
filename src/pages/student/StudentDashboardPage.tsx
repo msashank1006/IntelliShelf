@@ -525,7 +525,7 @@ export function StudentDashboardPage() {
                 Recently Viewed Books
               </h2>
               <Link
-                to="/student/favorites"
+                to="/student/library?tab=favorites"
                 className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
               >
                 Saved ({favorites.length}) →
@@ -654,7 +654,7 @@ export function StudentDashboardPage() {
                 </h2>
               </div>
               <Link
-                to="/student/reservations"
+                to="/student/library?tab=reservations"
                 className="text-xs font-semibold text-brand-blue hover:underline"
               >
                 Manage

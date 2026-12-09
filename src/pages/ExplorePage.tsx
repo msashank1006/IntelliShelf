@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Filter, LayoutGrid, List, Search, X } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Filter, LayoutGrid, List, Search, Sparkles, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Container, PageHeader } from '@/components/layout'
-import { Badge, Button, EmptyState, Select } from '@/components/ui'
+import { Badge, BookCover, Button, EmptyState, Select } from '@/components/ui'
 import { ALL_SUBJECTS } from '@/data/books'
 import { BookCard } from '@/features/books/BookCard'
-import { filterAndSortBooks, type BookFilterCriteria } from '@/features/books/catalogUtils'
+import {
+  buildContentRecommendations,
+  filterAndSortBooks,
+  type BookFilterCriteria,
+} from '@/features/books/catalogUtils'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import type { BookDifficulty, SubjectCategory } from '@/types/library'
 
@@ -19,8 +23,28 @@ export function ExplorePage() {
   const books = useLibraryStore((state) => state.books)
   const copies = useLibraryStore((state) => state.copies)
   const layout = useLibraryStore((state) => state.layout)
+  const students = useLibraryStore((state) => state.students)
+  const activeStudentId = useLibraryStore((state) => state.activeStudentId)
+  const favorites = useLibraryStore((state) => state.favorites)
+  const recentlyViewedIds = useLibraryStore((state) => state.recentlyViewedIds)
   const recentSearches = useLibraryStore((state) => state.recentSearches)
   const recordSearch = useLibraryStore((state) => state.recordSearch)
+
+  const activeStudent = students.find((s) => s.id === activeStudentId) ?? students[0]
+
+  const personalizedPicks = useMemo(
+    () =>
+      buildContentRecommendations({
+        books,
+        copies,
+        layout,
+        student: activeStudent,
+        favoriteIds: favorites,
+        recentlyViewedIds,
+        limit: 4,
+      }),
+    [books, copies, layout, activeStudent, favorites, recentlyViewedIds],
+  )
 
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
   const [subject, setSubject] = useState<SubjectCategory | 'All'>(
@@ -289,6 +313,58 @@ export function ExplorePage() {
           </div>
         ) : null}
       </div>
+
+      {/* Integrated Personalized Recommendations Strip */}
+      {!query && subject === 'All' && personalizedPicks.length > 0 ? (
+        <section
+          aria-label="Personalized recommendations"
+          className="rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles
+                className="h-4 w-4 text-brand-blue dark:text-brand-cyan"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-sm font-bold text-[var(--is-text)]">
+                Recommended for {activeStudent.name.split(' ')[0]}
+              </h2>
+            </div>
+            <Link
+              to="/student/recommendations"
+              className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+            >
+              View all recommendations →
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {personalizedPicks.map((item) => (
+              <Link
+                key={item.book.id}
+                to={`/books/${item.book.id}`}
+                className="flex items-center gap-3 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface)] p-2.5 transition-colors hover:border-brand-blue"
+              >
+                <BookCover
+                  title={item.book.title}
+                  author={item.book.author}
+                  subject={item.book.subject}
+                  coverUrl={item.book.coverUrl}
+                  motif={item.book.coverMotif}
+                  accent={item.book.coverAccent}
+                  secondary={item.book.coverSecondary}
+                  size="xs"
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-display text-xs font-bold text-[var(--is-text)]">
+                    {item.book.title}
+                  </p>
+                  <p className="truncate text-[11px] text-brand-teal">{item.reasons[0]}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {mobileFiltersOpen ? (
         <div className="rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-5 lg:hidden">

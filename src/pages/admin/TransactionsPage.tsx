@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, QrCode, Repeat } from 'lucide-react'
+import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
 import { decodeQRPayload } from '@/features/qr/qrCodec'
 import { useLibraryStore } from '@/stores/useLibraryStore'
@@ -66,6 +67,12 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav
+        tabs={[
+          { label: 'Borrow & Return', to: '/admin/transactions' },
+          { label: 'Reservations', to: '/admin/reservations' },
+        ]}
+      />
       <div>
         <Badge variant="blue">Circulation Desk (Demo)</Badge>
         <h1 className="mt-2 font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">

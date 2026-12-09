@@ -38,15 +38,6 @@ const RecommendationsPage = lazy(() =>
     default: m.RecommendationsPage,
   })),
 )
-const FavoritesPage = lazy(() =>
-  import('@/pages/student/FavoritesPage').then((m) => ({ default: m.FavoritesPage })),
-)
-const ReservationsPage = lazy(() =>
-  import('@/pages/student/ReservationsPage').then((m) => ({ default: m.ReservationsPage })),
-)
-const HistoryPage = lazy(() =>
-  import('@/pages/student/HistoryPage').then((m) => ({ default: m.HistoryPage })),
-)
 const NotificationsPage = lazy(() =>
   import('@/pages/student/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
 )
@@ -179,28 +170,13 @@ export function AppRouter() {
           />
           <Route
             path="favorites"
-            element={
-              <LazyBoundary>
-                <FavoritesPage />
-              </LazyBoundary>
-            }
+            element={<Navigate to="/student/library?tab=favorites" replace />}
           />
           <Route
             path="reservations"
-            element={
-              <LazyBoundary>
-                <ReservationsPage />
-              </LazyBoundary>
-            }
+            element={<Navigate to="/student/library?tab=reservations" replace />}
           />
-          <Route
-            path="history"
-            element={
-              <LazyBoundary>
-                <HistoryPage />
-              </LazyBoundary>
-            }
-          />
+          <Route path="history" element={<Navigate to="/student/library?tab=history" replace />} />
           <Route
             path="notifications"
             element={
