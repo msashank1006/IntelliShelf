@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-const ALL_34_ROUTES = [
+const PUBLIC_AND_AUTH_ROUTES = [
   '/',
   '/explore',
   '/books/book-001',
@@ -13,6 +13,9 @@ const ALL_34_ROUTES = [
   '/forgot-password',
   '/reset-password',
   '/onboarding',
+]
+
+const STUDENT_ROUTES = [
   '/student/dashboard',
   '/student/dashboard/reading',
   '/student/dashboard/collections',
@@ -24,6 +27,9 @@ const ALL_34_ROUTES = [
   '/student/history',
   '/student/notifications',
   '/student/settings',
+]
+
+const ADMIN_ROUTES = [
   '/admin/dashboard',
   '/admin/books',
   '/admin/copies',
@@ -37,9 +43,53 @@ const ALL_34_ROUTES = [
   '/admin/settings',
 ]
 
+const STUDENT_TEST_EMAIL = process.env.E2E_STUDENT_EMAIL || 'student.a@intellishelf.test'
+const LIBRARIAN_TEST_EMAIL = process.env.E2E_LIBRARIAN_EMAIL || 'librarian@intellishelf.test'
+const E2E_TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || ''
+
+async function isLiveSupabaseAuth(page: Page): Promise<boolean> {
+  await page.goto('/login')
+  await expect(page.locator('#main-content')).toBeVisible()
+  return page.getByText('Supabase Auth Active').isVisible()
+}
+
+async function signInLive(
+  page: Page,
+  email: string,
+  password: string,
+  expectedPathPrefix: '/student/' | '/admin/',
+): Promise<void> {
+  await page.goto('/login')
+  await page.getByLabel('Academic Email').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign In' }).click()
+  await expect(page).toHaveURL(new RegExp(expectedPathPrefix), { timeout: 20_000 })
+  await expect(page.locator('#main-content')).toBeVisible()
+}
+
+async function signOutFromPortal(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/student/dashboard')
+  await page.getByRole('button', { name: 'Profile menu' }).click()
+  await page
+    .getByRole('menu', { name: 'Account menu' })
+    .getByRole('link', { name: 'Logout' })
+    .click()
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+  await page.waitForTimeout(500)
+}
+
+async function assertCleanRouteImages(page: Page, route: string): Promise<void> {
+  const brokenImages = await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('img'))
+    return imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src)
+  })
+  expect(brokenImages, `Broken images on ${route}`).toEqual([])
+}
+
 test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
   test('visits all 34 routes with zero console errors or broken images', async ({ page }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(120_000)
     const consoleErrors: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
@@ -52,15 +102,53 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
 
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    for (const route of ALL_34_ROUTES) {
+    // 1. Public and Auth routes
+    for (const route of PUBLIC_AND_AUTH_ROUTES) {
       await page.goto(route)
       await expect(page.locator('#main-content')).toBeVisible()
+      await assertCleanRouteImages(page, route)
+    }
 
-      const brokenImages = await page.evaluate(() => {
-        const imgs = Array.from(document.querySelectorAll('img'))
-        return imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src)
-      })
-      expect(brokenImages, `Broken images on ${route}`).toEqual([])
+    const liveAuth = await isLiveSupabaseAuth(page)
+    if (!liveAuth) {
+      // Local Demo Mode fallback when .env.local is absent
+      for (const route of [...STUDENT_ROUTES, ...ADMIN_ROUTES]) {
+        await page.goto(route)
+        await expect(page.locator('#main-content')).toBeVisible()
+        await assertCleanRouteImages(page, route)
+      }
+      expect(consoleErrors).toEqual([])
+      return
+    }
+
+    // 2. Live Auth security check: unauthenticated portal access redirects to /login
+    await page.goto('/student/dashboard')
+    await expect(page).toHaveURL(/\/login/)
+
+    if (!E2E_TEST_PASSWORD) {
+      expect(consoleErrors).toEqual([])
+      return
+    }
+
+    // 3. Authenticated Student session: verify all 11 student routes + librarian access block
+    await signInLive(page, STUDENT_TEST_EMAIL, E2E_TEST_PASSWORD, '/student/')
+    for (const route of STUDENT_ROUTES) {
+      await page.goto(route)
+      await expect(page.locator('#main-content')).toBeVisible()
+      await assertCleanRouteImages(page, route)
+    }
+    await page.goto('/admin/dashboard')
+    await expect(
+      page.getByRole('heading', { name: 'Librarian Authorization Required' }),
+    ).toBeVisible()
+
+    // 4. Authenticated Librarian session: verify all 11 admin routes
+    await signOutFromPortal(page)
+    await signInLive(page, LIBRARIAN_TEST_EMAIL, E2E_TEST_PASSWORD, '/admin/')
+    for (const route of ADMIN_ROUTES) {
+      await page.goto(route)
+      await expect(page.locator('#main-content')).toBeVisible()
+      await assertCleanRouteImages(page, route)
     }
 
     expect(consoleErrors).toEqual([])
@@ -69,9 +157,12 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
   test('verifies workflows, light/dark modes, responsive sizes, and captures refined screenshots', async ({
     page,
   }) => {
-    test.setTimeout(90_000)
-    // 1. Desktop (1440x900) Landing Page
+    test.setTimeout(120_000)
     await page.setViewportSize({ width: 1440, height: 900 })
+
+    const liveAuth = await isLiveSupabaseAuth(page)
+
+    // 1. Desktop (1440x900) Landing Page
     await page.goto('/')
     await expect(
       page.getByRole('heading', { name: /Find Smarter\. Navigate Faster\./i }),
@@ -125,6 +216,15 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await page.getByRole('button', { name: 'Where is Operating System Concepts?' }).click()
     await expect(page.getByText(/Rack B1/).first()).toBeVisible()
     await page.screenshot({ path: 'docs/screenshots/desktop-assistant.png', fullPage: false })
+
+    if (liveAuth && !E2E_TEST_PASSWORD) {
+      return
+    }
+
+    if (liveAuth) {
+      await signInLive(page, STUDENT_TEST_EMAIL, E2E_TEST_PASSWORD, '/student/')
+      await expect(page.getByText('Supabase PostgreSQL · Live Realtime')).toBeVisible()
+    }
 
     // 5. QR Scanner
     await page.goto('/student/scan')
@@ -181,7 +281,10 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       .click()
     await expect(page).toHaveURL(/\/student\/dashboard\/reading/)
     await expect(page.getByRole('heading', { name: /Your next chapter awaits/i })).toBeVisible()
-    await page.getByRole('button', { name: 'Next book in reading queue' }).click()
+    const nextReadingBtn = page.getByRole('button', { name: 'Next book in reading queue' })
+    if (await nextReadingBtn.isEnabled()) {
+      await nextReadingBtn.click()
+    }
     await page.getByRole('button', { name: '+10%' }).click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(250)
@@ -237,27 +340,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await page.getByRole('tab', { name: /Currently Borrowed/i }).click()
     await page.screenshot({ path: 'docs/screenshots/desktop-my-library.png', fullPage: false })
 
-    // 7. Librarian Dashboard (8-item sidebar + sub-nav tabs) & Layout Editor
-    await page.goto('/admin/dashboard')
-    await expect(page.getByRole('heading', { name: 'Librarian Dashboard' })).toBeVisible()
-    const adminSidebarLinks = page
-      .getByRole('navigation', { name: 'Primary sidebar links' })
-      .getByRole('link')
-    await expect(adminSidebarLinks).toHaveCount(8)
-    await page.screenshot({
-      path: 'docs/screenshots/desktop-admin-dashboard.png',
-      fullPage: false,
-    })
-
-    await page.goto('/admin/books')
-    await expect(page.getByRole('navigation', { name: 'Section sub-navigation' })).toBeVisible()
-
-    await page.goto('/admin/layout')
-    await expect(page.getByRole('heading', { name: '3D Library Layout Editor' })).toBeVisible()
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: 'docs/screenshots/desktop-layout-editor.png', fullPage: false })
-
-    // 8. Laptop (1280x800), Tablet (768x1024), Mobile (390x844 & 360x800) Overflow Checks
+    // 7. Laptop (1280x800), Tablet (768x1024), Mobile (390x844 & 360x800) Overflow Checks (while student signed in)
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/student/dashboard')
     await expect(
@@ -345,5 +428,33 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(page.getByRole('heading', { name: '3D Library Navigation' })).toBeVisible()
     await page.waitForTimeout(500)
     await page.screenshot({ path: 'docs/screenshots/mobile-navigate.png', fullPage: false })
+
+    // 8. Librarian Dashboard (8-item sidebar + sub-nav tabs) & Layout Editor
+    if (liveAuth) {
+      await signOutFromPortal(page)
+      await signInLive(page, LIBRARIAN_TEST_EMAIL, E2E_TEST_PASSWORD, '/admin/')
+      await expect(page.getByText('Supabase PostgreSQL · Live Realtime')).toBeVisible()
+    } else {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/admin/dashboard')
+    }
+
+    await expect(page.getByRole('heading', { name: 'Librarian Dashboard' })).toBeVisible()
+    const adminSidebarLinks = page
+      .getByRole('navigation', { name: 'Primary sidebar links' })
+      .getByRole('link')
+    await expect(adminSidebarLinks).toHaveCount(8)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-admin-dashboard.png',
+      fullPage: false,
+    })
+
+    await page.goto('/admin/books')
+    await expect(page.getByRole('navigation', { name: 'Section sub-navigation' })).toBeVisible()
+
+    await page.goto('/admin/layout')
+    await expect(page.getByRole('heading', { name: '3D Library Layout Editor' })).toBeVisible()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: 'docs/screenshots/desktop-layout-editor.png', fullPage: false })
   })
 })

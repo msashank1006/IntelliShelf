@@ -2,18 +2,7 @@ import { requireSupabaseClient } from '@/lib/supabase/client'
 import type { Database } from '@/types/database'
 import type { ReadingList } from '@/types/library'
 import { mapReadingListRows } from './mappers'
-
-async function resolveBookUuid(bookIdOrLegacy: string): Promise<string> {
-  const supabase = requireSupabaseClient()
-  const { data, error } = await supabase
-    .from('books')
-    .select('id')
-    .or(`id.eq.${bookIdOrLegacy},legacy_code.eq.${bookIdOrLegacy}`)
-    .maybeSingle()
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error(`Book not found: ${bookIdOrLegacy}`)
-  return (data as { id: string }).id
-}
+import { resolveBookUuid } from './resolvers'
 
 export async function fetchPersonalLibraryState(params: {
   userId: string
@@ -123,14 +112,6 @@ export async function upsertReadingProgressInDb(
     .from('reading_progress')
     .upsert({ student_id: userId, book_id: bookUuid, progress_pct: clamped })
   if (error) throw new Error(error.message)
-
-  // Keep active loan reading_progress synchronized if the student currently borrows this book
-  await supabase
-    .from('loans')
-    .update({ reading_progress: clamped })
-    .eq('student_id', userId)
-    .eq('book_id', bookUuid)
-    .is('returned_at', null)
 }
 
 export async function createReadingListInDb(

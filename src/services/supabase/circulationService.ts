@@ -7,32 +7,7 @@ import type {
   ReservationStatus,
 } from '@/types/library'
 import { mapLoanRow, mapNotificationRow, mapReservationRow } from './mappers'
-
-async function resolveBookUuid(bookIdOrLegacy: string): Promise<string> {
-  const supabase = requireSupabaseClient()
-  const { data, error } = await supabase
-    .from('books')
-    .select('id')
-    .or(`id.eq.${bookIdOrLegacy},legacy_code.eq.${bookIdOrLegacy}`)
-    .maybeSingle()
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error(`Book not found: ${bookIdOrLegacy}`)
-  return (data as { id: string }).id
-}
-
-async function resolveCopyUuid(copyIdOrLegacy: string): Promise<string> {
-  const supabase = requireSupabaseClient()
-  const { data, error } = await supabase
-    .from('book_copies')
-    .select('id')
-    .or(
-      `id.eq.${copyIdOrLegacy},legacy_code.eq.${copyIdOrLegacy},accession_number.eq.${copyIdOrLegacy}`,
-    )
-    .maybeSingle()
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error(`Copy not found: ${copyIdOrLegacy}`)
-  return (data as { id: string }).id
-}
+import { resolveBookUuid, resolveCopyUuid } from './resolvers'
 
 /**
  * Fetches user-scoped (or librarian full) loans, reservations, and notifications.

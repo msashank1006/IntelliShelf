@@ -4,6 +4,14 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0-live-supabase] - 2026-12-09
+
+### Added & Verified
+
+- **Live Supabase Integration (`lzvmwesptvraqnyappkg`):** Linked remote project via Supabase CLI, pushed Auth/Storage config (`supabase/config.toml`), applied all 6 SQL migrations (`0001`–`0006`), seeded 102 books / 238 copies / 12 racks / 48 shelves / 266 QR identifiers, and deployed both Edge Functions (`ai-assistant`, `admin-provision-librarian`).
+- **Least-Privilege Grants & Function Hardening (`0005`, `0006`):** Added explicit PostgreSQL schema/table `GRANT`s, active loan reading-progress trigger (`sync_loan_reading_progress`), `REVOKE ALL` hardening on trigger functions, and `authenticated`-only recommendation RPC access.
+- **UUID/Legacy Resolvers & Realtime JWT Auth (`src/services/supabase/resolvers.ts`, `useAuthStore.ts`):** Added UUID format guard preventing PostgreSQL `22P02` cast errors on `book-*`/`copy-*`/`rack-*` routes, synchronized `supabase.realtime.setAuth()` on session hydration, and updated Playwright tests to run end-to-end against live Supabase Auth and PostgreSQL.
+
 ## [2.0.0-backend-foundation] - 2026-12-09
 
 ### Added

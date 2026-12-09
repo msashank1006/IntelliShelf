@@ -2,6 +2,7 @@ import { requireSupabaseClient } from '@/lib/supabase/client'
 import type { Database } from '@/types/database'
 import type { Book, BookCopy, CopyCondition, CopyStatus, SubjectCategory } from '@/types/library'
 import { mapBookRow, mapCopyRow } from './mappers'
+import { resolveBookUuid, resolveRackUuid } from './resolvers'
 
 const ALLOWED_COVER_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_COVER_BYTES = 5 * 1024 * 1024
@@ -11,32 +12,6 @@ function slugify(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-}
-
-async function resolveBookUuid(bookIdOrLegacy: string): Promise<string> {
-  const supabase = requireSupabaseClient()
-  const { data, error } = await supabase
-    .from('books')
-    .select('id')
-    .or(`id.eq.${bookIdOrLegacy},legacy_code.eq.${bookIdOrLegacy}`)
-    .maybeSingle()
-
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error(`Book not found: ${bookIdOrLegacy}`)
-  return (data as { id: string }).id
-}
-
-async function resolveRackUuid(rackIdOrCode: string | null): Promise<string | null> {
-  if (!rackIdOrCode) return null
-  const supabase = requireSupabaseClient()
-  const { data, error } = await supabase
-    .from('racks')
-    .select('id')
-    .or(`id.eq.${rackIdOrCode},legacy_rack_id.eq.${rackIdOrCode},rack_code.eq.${rackIdOrCode}`)
-    .maybeSingle()
-
-  if (error) throw new Error(error.message)
-  return (data as { id: string } | null)?.id ?? null
 }
 
 /**

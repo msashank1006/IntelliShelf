@@ -36,6 +36,12 @@ describe('Supabase Backend Service Layer Contracts & Validation', () => {
     const fakeSupabase = {
       from: () => ({
         select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { id: '00000000-0000-0000-0000-000000000001' },
+              error: null,
+            }),
+          }),
           or: () => ({
             maybeSingle: async () => ({
               data: { id: '00000000-0000-0000-0000-000000000001' },

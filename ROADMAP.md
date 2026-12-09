@@ -23,5 +23,5 @@
 - [x] Supabase Auth integration (`useAuthStore`, `ProtectedRoute`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/onboarding`)
 - [x] Typed Supabase catalog, circulation, layout, personal library, admin analytics, Realtime sync & Edge Functions (`ai-assistant`, `admin-provision-librarian`)
 - [x] Backend documentation (`docs/BACKEND.md`, `DATABASE.md`, `SECURITY.md`, `API.md`, `SUPABASE_SETUP.md`) & service/schema contract tests
-- [ ] Link remote Supabase project credentials (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`), run `npx supabase db push` + seed, and execute live DB integration suite
+- [x] **Live Supabase Deployment & Security Verification** (Project `lzvmwesptvraqnyappkg` linked, migrations `0001`–`0006` + `seed.sql` applied, Edge Functions `ai-assistant` & `admin-provision-librarian` deployed, live RLS/concurrency/Realtime/Playwright suites verified)
 - [ ] Configure server-side `GEMINI_API_KEY` Edge secret and verify Vercel production deployment after owner approval

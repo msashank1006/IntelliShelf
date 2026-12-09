@@ -71,6 +71,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     set({ loading: true, error: null })
     try {
+      await supabase.realtime.setAuth(session.access_token)
       const uid = session.user.id
       const [{ data: roleRow }, { data: profileRow }, { data: studentRow }] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
