@@ -19,7 +19,15 @@ import { useLibraryStore } from '@/stores/useLibraryStore'
  */
 export function StudentPortalShell() {
   const items: PortalNavItem[] = [
-    { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+    {
+      label: 'Dashboard',
+      to: '/student/dashboard',
+      icon: LayoutDashboard,
+      children: [
+        { label: 'Overview', to: '/student/dashboard', end: true },
+        { label: 'Continue Reading', to: '/student/dashboard/reading' },
+      ],
+    },
     { label: 'Explore Books', to: '/explore', icon: BookOpen },
     { label: '3D Navigation', to: '/navigate', icon: Compass },
     { label: 'AI Assistant', to: '/assistant', icon: Bot },

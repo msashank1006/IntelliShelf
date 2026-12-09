@@ -1,4 +1,4 @@
-import { BookOpenCheck, Compass, Sparkles } from 'lucide-react'
+import { BookOpenCheck, Sparkles } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 
@@ -12,7 +12,6 @@ export interface DashboardSubNavItem {
 const DEFAULT_DASHBOARD_TABS: DashboardSubNavItem[] = [
   { label: 'Overview', to: '/student/dashboard', end: true, icon: Sparkles },
   { label: 'Continue Reading', to: '/student/dashboard/reading', icon: BookOpenCheck },
-  { label: 'Discover Collections', to: '/student/dashboard/collections', icon: Compass },
 ]
 
 /**
