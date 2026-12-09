@@ -12,6 +12,10 @@
   --color-brand-teal: #0d9488;
   --color-brand-cyan: #06b6d4;
   --color-brand-light: #f8fafc;
+  --color-brand-dark: #020617;
+  --color-brand-success: #16a34a;
+  --color-brand-warning: #f59e0b;
+  --color-brand-error: #dc2626;
 }
 
 @layer base {
