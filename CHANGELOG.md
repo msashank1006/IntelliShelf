@@ -1,18 +1,17 @@
 # Changelog
 
-All notable changes to **IntelliShelf** will be documented in this file.
+All notable changes to **IntelliShelf** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - 2026-12-09
+## [1.0.0-frontend] - 2026-12-09
 
 ### Added
 
-- Initialized IntelliShelf workspace with React 19, TypeScript, and Vite.
-- Configured Tailwind CSS v4 with IntelliShelf brand palette (`#0F172A`, `#2563EB`, `#0D9488`, `#06B6D4`, `#F8FAFC`) and `Plus Jakarta Sans` + `Inter` typography.
-- Installed and configured React Router, Lucide React, Motion, Zustand, Three.js, React Three Fiber, and React Three Drei.
-- Implemented Zustand-backed Light, Dark, and System theme management (`useThemeStore`, `useTheme`, `ThemeToggle`) with flash-free startup script.
-- Created feature-based folder boundaries (`discovery`, `navigation3d`, `qr`, `assistant`, `librarian`), reusable layout shell, UI primitives, and placeholder routes.
-- Configured ESLint, Prettier, Vitest + Testing Library unit tests, and Playwright Chromium E2E checks.
-- Added `README.md`, `AGENTS.md`, `ROADMAP.md`, `CHANGELOG.md`, `.env.example`, and `.gitignore`.
+- Complete 32-route frontend application covering Public (7), Auth/Onboarding (5), Student Portal (9), and Librarian Portal (11).
+- Provisional IntelliShelf SVG brand suite (`public/brand/logo-light.svg`, `logo-dark.svg`, `logo-compact.svg`, `favicon.svg`).
+- 102-book demonstration catalog across 17 academic subjects with 238 uniquely identified physical copies (`src/data/books.ts`, `src/data/copies.ts`).
+- 3-floor library layout (`src/data/libraryLayout.ts`) shared across Three.js 3D navigation (`src/features/library-3d/Library3DScene.tsx`), A* pathfinding (`src/features/navigation/pathfinding.ts`), and the 2D/3D Layout Editor (`src/pages/admin/LayoutEditorPage.tsx`).
+- Versioned QR payload codec (`src/features/qr/qrCodec.ts`), student QR scanner (`src/pages/student/QRScannerPage.tsx`), and librarian QR generator (`src/pages/admin/QRGeneratorPage.tsx`).
+- Unified Zustand demonstration store (`src/stores/useLibraryStore.ts`) synchronizing favorites, loans, returns, reservations, recommendations, QR checkpoints, and layout edits across all portals.
+- Comprehensive Vitest unit/integration tests and 32-route Playwright Chromium verification suite.

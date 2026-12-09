@@ -1,95 +1,95 @@
 # IntelliShelf
 
 > **Find Smarter. Navigate Faster. Learn Better.**  
-> AI-Powered Smart Library Management and Navigation System.
+> **AI-Powered Smart Library Management and Navigation System**
 
 ## Overview
 
-IntelliShelf is a smart library web platform combining book discovery, real-time shelf availability, interactive 3D indoor navigation, QR-based book identification, an AI library assistant, and librarian management workflows.
+IntelliShelf transforms traditional multi-floor libraries into smart digital learning spaces by connecting book discovery and physical copy availability directly to interactive **3D indoor wayfinding**, **QR shelf verification**, and an **AI library assistant interface**.
 
-This repository currently implements **Phase 1: Project Foundation**, establishing the React + TypeScript + Vite toolchain, design tokens, Zustand theme store, layout shells, routing foundation, unit tests, and Playwright browser checks.
+> **Frontend Demonstration Scope:** All book records (102 titles, 238 physical copies), student accounts, reservations, loans, and assistant responses run locally via persisted Zustand demonstration state. Backend integration with Supabase and a server-side Gemini API proxy is scheduled for the next phase.
 
-## Tech Stack
+## Key Features
 
-- **Core:** React 19, TypeScript, Vite
-- **Styling:** Tailwind CSS v4 + semantic CSS custom properties
-- **Routing & State:** React Router (`react-router-dom`), Zustand
-- **3D & Motion:** Three.js, React Three Fiber (`@react-three/fiber`), React Three Drei (`@react-three/drei`), Motion (`motion`)
-- **Icons:** Lucide React (`lucide-react`)
-- **Quality & Testing:** ESLint, Prettier, Vitest, Testing Library, Playwright
+- **32 Complete Pages & Routes:** Public discovery, authentication/onboarding, 9-page Student Portal, and 11-page Librarian Portal.
+- **Interactive 3D Library Navigation (`/navigate`):** Genuine Three.js / React Three Fiber multi-floor architectural environment (`Ground`, `First`, `Second` floors) with **Overview**, simulated **First-Person Walkthrough**, **Shelf Locator**, **Accessible Elevator Routing**, and **2D WebGL-free fallback**.
+- _*A* Indoor Pathfinding Engine:_* Graph-based multi-floor shortest-path solver that avoids racks and furniture, supports multiple starting landmarks or QR checkpoints, and calculates walking distance and duration.
+- **QR Copy & Checkpoint System (`/student/scan`, `/admin/qr`):** Versioned, schema-validated QR payloads (`INTELLISHELF:...`) supporting camera scanning, image upload, manual verification, PNG export, and label printing.
+- **Interactive 2D/3D Layout Editor (`/admin/layout`):** Grid-snapping rack placement, rotation, shelf configuration, fixture insertion, undo/redo, overlap/reachability validation, and JSON import/export synchronized directly with `/navigate`.
+- **Book-Centric Student Portal & Rule-Based Recommendations:** Top 10 ranked picks carousel, Continue Reading progress tracking, Reading Lists, Favorites, Reservations, Borrowing History, and Notifications.
+- **Librarian Management & Analytics:** Title & copy CRUD, student directory, circulation desk (issue/return), reservation queue approvals, Recharts visualizations, and CSV export.
 
-## Brand Design System
+## Technology Stack
 
-- **Colors:**
-  - Navy: `#0F172A`
-  - Blue: `#2563EB`
-  - Teal: `#0D9488`
-  - Cyan: `#06B6D4`
-  - Light Background: `#F8FAFC`
-- **Typography:** `Plus Jakarta Sans` (headings) and `Inter` (body)
-- **Themes:** Light, Dark, and System preference support via Zustand + `localStorage`
+- **UI & Build:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide React
+- **3D & Visualizations:** Three.js, React Three Fiber (`@react-three/fiber`), React Three Drei (`@react-three/drei`), Recharts
+- **Routing, State & Forms:** React Router v7, Zustand (`persist`), React Hook Form, Zod
+- **QR Tooling:** `qrcode`, `html5-qrcode`
+- **Testing & Quality:** Vitest, React Testing Library, Playwright (Chromium), ESLint, Prettier
 
-## Project Structure
+## Installation & Development
 
-```text
-IntelliShelf/
-├── .env.example
-├── .gitignore
-├── .prettierignore
-├── .prettierrc
-├── AGENTS.md
-├── CHANGELOG.md
-├── README.md
-├── ROADMAP.md
-├── eslint.config.js
-├── index.html
-├── package.json
-├── playwright.config.ts
-├── tsconfig.app.json
-├── tsconfig.json
-├── tsconfig.node.json
-├── vite.config.ts
-├── vitest.config.ts
-├── public/
-│   └── favicon.svg
-├── tests/
-│   └── e2e/
-│       └── foundation.spec.ts
-└── src/
-    ├── main.tsx
-    ├── app/
-    │   ├── App.tsx
-    │   ├── providers.tsx
-    │   └── router.tsx
-    ├── components/
-    │   ├── layout/
-    │   └── ui/
-    ├── config/
-    ├── features/
-    │   ├── assistant/
-    │   ├── discovery/
-    │   ├── librarian/
-    │   ├── navigation3d/
-    │   └── qr/
-    ├── hooks/
-    ├── pages/
-    ├── stores/
-    ├── styles/
-    ├── test/
-    ├── types/
-    └── utils/
-```
+1. **Install dependencies:**
 
-## Available Scripts
+   ```bash
+   npm install
+   ```
 
-| Command                | Description                                    |
-| ---------------------- | ---------------------------------------------- |
-| `npm run dev`          | Start the Vite development server              |
-| `npm run build`        | Run TypeScript checks and build for production |
-| `npm run typecheck`    | Run TypeScript compiler checks (`tsc -b`)      |
-| `npm run lint`         | Run ESLint across the repository               |
-| `npm run format`       | Format files with Prettier                     |
-| `npm run format:check` | Check Prettier formatting                      |
-| `npm test`             | Run Vitest unit and component tests            |
-| `npm run test:e2e`     | Run Playwright browser tests in Chromium       |
-| `npm run preview`      | Preview the production bundle locally          |
+2. **Copy environment template (optional for local demo):**
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. **Start the local development server:**
+
+   ```bash
+   npm run dev
+   ```
+
+4. **Run checks and tests:**
+
+   ```bash
+   npm run format:check
+   npm run lint
+   npm run typecheck
+   npm test
+   npm run test:e2e
+   npm run build
+   ```
+
+## Demonstration Access
+
+- **Public Home & Discovery:** `/` and `/explore`
+- **Student Portal Demo:** `/student/dashboard` (or click **Student Demo** on `/login`)
+- **Librarian Portal Demo:** `/admin/dashboard` (or click **Librarian Demo** on `/login`)
+- **Reset Demo Data:** Available in `/student/settings` and `/admin/settings`
+
+## 3D Indoor Navigation Overview
+
+Both the Three.js 3D scene and the A* pathfinding engine read from the same `LibraryLayout` store (`src/data/libraryLayout.ts` + Zustand persistence). Starting positions represent selected landmarks or QR-scanned checkpoints rather than live physical GPS.
+
+## Screenshots
+
+- [Desktop Home](./docs/screenshots/desktop-home.png)
+- [Desktop 3D Library Navigation](./docs/screenshots/desktop-navigate-3d.png)
+- [Desktop Student Dashboard](./docs/screenshots/desktop-student-dashboard.png)
+- [Desktop Librarian Dashboard](./docs/screenshots/desktop-admin-dashboard.png)
+- [Tablet 3D Navigation](./docs/screenshots/tablet-navigate.png)
+- [Mobile Student Dashboard](./docs/screenshots/mobile-student-dashboard.png)
+
+## Known Limitations
+
+- Backend authentication (Supabase Auth), PostgreSQL persistence, Realtime inventory sync, and live Gemini API responses are not yet connected; forms and portals clearly indicate demonstration mode.
+- Physical device camera scanning cannot be verified in headless Chromium; deterministic QR simulation and file/manual decoding are verified via unit and Playwright tests.
+
+## Documentation Index
+
+- [Architecture](./docs/ARCHITECTURE.md)
+- [Frontend Guide](./docs/FRONTEND.md)
+- [3D Navigation & A*](./docs/NAVIGATION.md)
+- [Library Layout](./docs/LIBRARY_LAYOUT.md)
+- [QR System](./docs/QR_SYSTEM.md)
+- [Data Model](./docs/DATA_MODEL.md)
+- [Testing](./docs/TESTING.md)
+- [Deployment](./docs/DEPLOYMENT.md)
