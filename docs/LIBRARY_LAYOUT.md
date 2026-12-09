@@ -1,12 +1,14 @@
 # Sample Library Layout Specification
 
-## Dimensions & Floors
+## Dimensions & Single-Floor Architecture
 
-Each floor measures `28m × 20m` centered at `(0, 0)` (`x ∈ [-14, 14]`, `z ∈ [-10, 10]`):
+The demonstration layout (`src/data/libraryLayout.ts`) models a realistic **single-floor library hall** (`floor-1`, `34m × 24m` centered at `(0, 0)`), while preserving the extensible `LibraryFloor[]` schema and vertical-link A* pathfinding for future multi-floor expansion:
 
-- **Ground Floor (`floor-1`, `y = 0m`):** Main Entrance (`(0, 8.2)`), Reception Desk, Issue & Return Counter, Reading Commons, Staircase, Elevator, and Racks `A1`–`A4` (Programming, General Reading, Java, Software Engineering, Python, Web Development, Data Structures, Algorithms).
-- **First Floor (`floor-2`, `y = 4.8m`):** Quiet Study Hall, Staircase, Elevator, and Racks `B1`–`B4` (Operating Systems, DBMS, Computer Networks, Electronics).
-- **Second Floor (`floor-3`, `y = 9.6m`):** Research Lounge, Staircase, Elevator, and Racks `C1`–`C4` (Artificial Intelligence, Machine Learning, Cybersecurity, Cloud Computing, Engineering Mathematics).
+- **South Lobby:** Main Entrance (`(0, 10.2)`), Reception & Help Desk, and Book Issue & Return Counter.
+- **West Wing (`A1`–`A4`):** Programming, General Reading, Java, Software Engineering, Python, Web Development, Data Structures, and Algorithms.
+- **Center Wing (`B1`–`B4`):** Operating Systems, DBMS, Computer Networks, and Electronics.
+- **East-Center Wing (`C1`–`C4`):** Artificial Intelligence, Machine Learning, Cybersecurity, Cloud Computing, and Engineering Mathematics.
+- **East Study Commons:** Three reading tables with chairs and glass window bays separated by wide `3.2m` walkable aisles.
 
 ## Layout Editor Synchronization
 

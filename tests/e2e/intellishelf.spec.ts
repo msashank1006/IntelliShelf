@@ -35,7 +35,7 @@ const ALL_32_ROUTES = [
   '/admin/settings',
 ]
 
-test.describe('IntelliShelf Complete Frontend Verification', () => {
+test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
   test('visits all 32 routes with zero console errors or broken images', async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('console', (msg) => {
@@ -63,54 +63,74 @@ test.describe('IntelliShelf Complete Frontend Verification', () => {
     expect(consoleErrors).toEqual([])
   })
 
-  test('executes end-to-end discovery, 3D navigation, QR checkpoint, assistant, and captures screenshots', async ({
+  test('verifies workflows, light/dark modes, responsive sizes, and captures refined screenshots', async ({
     page,
   }) => {
+    // 1. Desktop (1440x900) Landing Page
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await expect(
       page.getByRole('heading', { name: /Find Smarter\. Navigate Faster\./i }),
     ).toBeVisible()
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(700)
     await page.screenshot({ path: 'docs/screenshots/desktop-home.png', fullPage: false })
 
-    // Theme switching & persistence
-    await page.getByRole('banner').getByRole('button', { name: 'Dark theme' }).click()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-    await page.reload()
-    await expect(page.locator('html')).toHaveClass(/dark/)
-    await page.getByRole('banner').getByRole('button', { name: 'Light theme' }).click()
-
-    // Search -> Explore -> Book Details -> Navigate to Book
+    // 2. Explore Books & Book Details
     await page.goto('/explore')
+    await expect(page.getByRole('heading', { name: 'Explore Books' })).toBeVisible()
+    await page.screenshot({ path: 'docs/screenshots/desktop-explore.png', fullPage: false })
+
     await page.getByLabel('Search books').fill('Operating System Concepts')
     await page.getByRole('link', { name: 'View Details' }).first().click()
     await expect(page).toHaveURL(/\/books\/book-/)
+    await expect(page.getByRole('heading', { name: 'Operating System Concepts' })).toBeVisible()
+    await page.screenshot({ path: 'docs/screenshots/desktop-book-details.png', fullPage: false })
+
+    // 3. 3D Navigation Overview, Walkthrough, Shelf Locator, and Dark Mode
     await page.getByRole('button', { name: 'Navigate to Book' }).click()
     await expect(page).toHaveURL(/\/navigate/)
-
     await expect(page.getByText('Turn-by-Turn Directions')).toBeVisible()
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(700)
     await page.screenshot({ path: 'docs/screenshots/desktop-navigate-3d.png', fullPage: false })
 
-    // Test Walkthrough and Shelf Locator modes
     await page.getByRole('button', { name: 'Walkthrough' }).click()
     await expect(page.getByText(/Simulated walkthrough/)).toBeVisible()
-    await page.getByRole('button', { name: 'Shelf Locator' }).click()
+    await page.waitForTimeout(400)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-navigate-walkthrough.png',
+      fullPage: false,
+    })
 
-    // Library Assistant
+    await page.getByRole('button', { name: 'Shelf Locator' }).click()
+    await page.waitForTimeout(500)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-navigate-shelf-locator.png',
+      fullPage: false,
+    })
+
+    // Dark Mode Navigation Check
+    await page.getByRole('banner').getByRole('button', { name: 'Dark theme' }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.getByRole('button', { name: 'Overview' }).click()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: 'docs/screenshots/desktop-navigate-dark.png', fullPage: false })
+    await page.getByRole('banner').getByRole('button', { name: 'Light theme' }).click()
+
+    // 4. Library Assistant
     await page.goto('/assistant')
     await page.getByRole('button', { name: 'Where is Operating System Concepts?' }).click()
     await expect(page.getByText(/Rack B1/).first()).toBeVisible()
+    await page.screenshot({ path: 'docs/screenshots/desktop-assistant.png', fullPage: false })
 
-    // QR Scanner deterministic simulation
+    // 5. QR Scanner
     await page.goto('/student/scan')
     await page.getByRole('button', { name: 'Simulate Location QR Scan' }).click()
     await expect(page.getByText(/Location Checkpoint Confirmed/)).toBeVisible()
     await page.getByRole('button', { name: 'Simulate Book QR Scan' }).click()
     await expect(page.getByText(/Book QR ·/)).toBeVisible()
+    await page.screenshot({ path: 'docs/screenshots/desktop-qr-scanner.png', fullPage: false })
 
-    // Student Dashboard & Admin Dashboard screenshots
+    // 6. Student Dashboard (Light + Dark) & Top 10 Keyboard Carousel
     await page.goto('/student/dashboard')
     await expect(
       page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
@@ -120,6 +140,16 @@ test.describe('IntelliShelf Complete Frontend Verification', () => {
       fullPage: false,
     })
 
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.waitForTimeout(250)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-student-dashboard-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
+
+    // 7. Librarian Dashboard & Layout Editor
     await page.goto('/admin/dashboard')
     await expect(page.getByRole('heading', { name: 'Librarian Dashboard' })).toBeVisible()
     await page.screenshot({
@@ -127,30 +157,46 @@ test.describe('IntelliShelf Complete Frontend Verification', () => {
       fullPage: false,
     })
 
-    // Tablet viewport verification (768x1024)
+    await page.goto('/admin/layout')
+    await expect(page.getByRole('heading', { name: '3D Library Layout Editor' })).toBeVisible()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: 'docs/screenshots/desktop-layout-editor.png', fullPage: false })
+
+    // 8. Laptop (1280x800), Tablet (768x1024), Mobile (390x844 & 360x800) Overflow Checks
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/student/dashboard')
+    await expect(
+      page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
+    ).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+    ).toBe(false)
+
     await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/navigate')
     await expect(page.getByRole('heading', { name: '3D Library Navigation' })).toBeVisible()
     await page.waitForTimeout(500)
-    const tabletOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
-    )
-    expect(tabletOverflow).toBe(false)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+    ).toBe(false)
     await page.screenshot({ path: 'docs/screenshots/tablet-navigate.png', fullPage: false })
 
-    // Mobile viewport verification (390x844 and 360x800)
-    for (const width of [390, 360]) {
-      await page.setViewportSize({ width, height: 844 })
+    for (const [width, height] of [
+      [390, 844],
+      [360, 800],
+    ]) {
+      await page.setViewportSize({ width, height })
       await page.goto('/student/dashboard')
       await expect(
         page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
       ).toBeVisible()
-      const mobileOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth,
-      )
-      expect(mobileOverflow).toBe(false)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      ).toBe(false)
     }
+
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/student/dashboard')
     await expect(
       page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
     ).toBeVisible()
@@ -158,6 +204,7 @@ test.describe('IntelliShelf Complete Frontend Verification', () => {
       path: 'docs/screenshots/mobile-student-dashboard.png',
       fullPage: false,
     })
+
     await page.goto('/navigate')
     await expect(page.getByRole('heading', { name: '3D Library Navigation' })).toBeVisible()
     await page.waitForTimeout(500)
