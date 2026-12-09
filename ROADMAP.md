@@ -23,5 +23,16 @@
 - [x] Supabase Auth integration (`useAuthStore`, `ProtectedRoute`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/onboarding`)
 - [x] Typed Supabase catalog, circulation, layout, personal library, admin analytics, Realtime sync & Edge Functions (`ai-assistant`, `admin-provision-librarian`)
 - [x] Backend documentation (`docs/BACKEND.md`, `DATABASE.md`, `SECURITY.md`, `API.md`, `SUPABASE_SETUP.md`) & service/schema contract tests
-- [x] **Live Supabase Deployment & Security Verification** (Project `lzvmwesptvraqnyappkg` linked, migrations `0001`–`0006` + `seed.sql` applied, Edge Functions `ai-assistant` & `admin-provision-librarian` deployed, live RLS/concurrency/Realtime/Playwright suites verified)
-- [ ] Configure server-side `GEMINI_API_KEY` Edge secret and verify Vercel production deployment after owner approval
+- [x] **Live Supabase Deployment & Security Verification** (Project `lzvmwesptvraqnyappkg` linked, migrations `0001`–`0007` + `seed.sql` applied, Edge Functions `ai-assistant` & `admin-provision-librarian` deployed, live RLS/concurrency/Realtime/Playwright suites verified)
+
+## Phase 4 — Complete Gemini AI Librarian Integration
+
+- [x] Verified Free-tier Gemini API model (`gemini-3.5-flash-lite` primary, `gemini-3.5-flash` / `gemini-flash-lite-latest` fallback, configurable via `GEMINI_MODEL`)
+- [x] Database-grounded 5-tool retrieval architecture (`search_catalog_books`, `get_book_location_and_copies`, `get_rack_books`, `get_personalized_recommendations`, `get_library_rules`) + deterministic RLS private account handler (zero student PII sent to Gemini)
+- [x] Persistent `chat_sessions` & `chat_messages` (`src/services/supabase/chatService.ts`) with parent-session RLS isolation and English / Telugu / Telugu-English multilingual support
+- [x] Interactive AI Book Cards (`SafeMarkdown`, Favorite, explicit Reserve, View Book, Navigate to 3D Shelf), Copy/Retry controls, and persistent per-user PostgreSQL HTTP `429` rate limiting (`202612090007_ai_assistant_hardening.sql`)
+- [x] Live AI & 34-route Playwright verification plus `docs/AI_ASSISTANT.md`
+
+## Phase 5 — Production Hosting
+
+- [ ] Verify production Vercel deployment after owner approval

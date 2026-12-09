@@ -4,6 +4,15 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0-gemini-ai] - 2026-12-09
+
+### Added & Verified
+
+- **Gemini AI Librarian (`supabase/functions/ai-assistant/`):** Activated server-side `GEMINI_API_KEY` integration targeting verified `gemini-3.5-flash-lite` (with `GEMINI_MODEL` override & Free-tier fallback), bounded function calling across 5 PostgreSQL catalog/rack/recommendation/rule tools, and deterministic RLS handling for student loans and reservations (keeping student PII off external AI APIs).
+- **AI Hardening & Persistence (`supabase/migrations/202612090007_ai_assistant_hardening.sql`):** Strengthened parent-session RLS on `chat_messages`, added persistent per-user rate limiting (`ai_rate_limits` & `check_ai_rate_limit(12, 150)`), XSS-safe `SafeMarkdown.tsx`, persistent `chatService.ts`, Copy/Retry actions, multilingual English/Telugu-English support, and interactive AI Book Cards wired to Favorite, Reserve, View Book, and 3D Navigation.
+- **Race-Safe Logout & Sync Guards (`useAuthStore.ts`, `useLibraryStore.ts`, `PortalLayout.tsx`):** Fixed post-logout private fetch `401` race and stale `refreshIdentity` role resolution across Student -> Logout -> Librarian transitions.
+- **Documentation & Live Suites:** Added `docs/AI_ASSISTANT.md`, updated `docs/API.md`, `BACKEND.md`, `SECURITY.md`, `TESTING.md`, `README.md`, `ROADMAP.md`, and verified 12/12 live Gemini AI integration checks alongside 34-route live Playwright verification.
+
 ## [2.1.0-live-supabase] - 2026-12-09
 
 ### Added & Verified

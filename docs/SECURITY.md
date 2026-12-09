@@ -18,3 +18,10 @@
 - Every `SECURITY DEFINER` PostgreSQL function sets explicit `SET search_path = public` and revokes default `PUBLIC` execution before granting explicitly to `authenticated`.
 - Storage buckets enforce image MIME validation (`image/jpeg`, `image/png`, `image/webp`) and file size caps.
 - Privileged secrets (`SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, database passwords) are restricted to Supabase Edge Function secrets and never prefixed with `VITE_`.
+
+## AI Assistant Security & Privacy
+
+- `ai-assistant` requires a valid Supabase Auth JWT (`401` on unauthenticated calls) and enforces atomic PostgreSQL rate limits (`public.ai_rate_limits` / `check_ai_rate_limit`).
+- `chat_messages` RLS enforces parent `chat_sessions` ownership (`cs.user_id = auth.uid()`), preventing cross-student session tampering.
+- Personal borrowing and reservation queries are fulfilled deterministically inside Supabase RLS so student emails, IDs, and loan records are not sent to external Gemini Free-tier APIs.
+- All tool parameters are schema-validated (no dynamic SQL), returned book references are checked against PostgreSQL, and assistant outputs render through `SafeMarkdown.tsx` without `dangerouslySetInnerHTML`.

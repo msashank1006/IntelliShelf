@@ -11,10 +11,11 @@
 | `update_reservation_status_admin(p_reservation_id, p_status)` | Librarian             | Approves, marks ready, completes, or expires reservations         |
 | `renew_loan(p_loan_id)`                                       | Owner / Librarian     | Extends active loan due date up to 2 renewals if uncontested      |
 | `save_active_library_layout(p_payload)`                       | Librarian             | Atomically saves racks, shelves, obstacles, nodes & edges         |
-| `recommend_books_for_student(p_limit)`                        | Anon / Authenticated  | SQL content-based recommendation ranking                          |
+| `recommend_books_for_student(p_limit)`                        | Authenticated         | SQL content-based recommendation ranking                          |
 | `get_librarian_analytics()`                                   | Librarian             | Real-time aggregate counts across books, copies, loans & students |
+| `check_ai_rate_limit(p_max_per_minute, p_max_per_day)`        | Authenticated         | Atomic row-locked per-user AI rate-limit enforcement              |
 
 ## Edge Functions (`supabase/functions/`)
 
-- **`POST /functions/v1/ai-assistant`**: Authenticates caller JWT, retrieves bounded catalog/rack availability & settings via RLS queries, and invokes Gemini server-side using `GEMINI_API_KEY` (returns explicit HTTP `503 gemini-not-configured` when the secret has not been provisioned yet).
+- **`POST /functions/v1/ai-assistant`**: Authenticates caller JWT, enforces `check_ai_rate_limit(12, 150)`, supports `{ action: 'health' }` diagnostics and `{ action: 'chat', message, sessionId, history, recentBookIds }`, routes personal loans/reservations deterministically under RLS without leaking PII, runs grounded Gemini (`gemini-3.5-flash-lite`) function calling across 5 validated catalog/rule tools, and persists turns in `chat_sessions` / `chat_messages`.
 - **`POST /functions/v1/admin-provision-librarian`**: Verifies caller librarian role and promotes a target user via `SUPABASE_SERVICE_ROLE_KEY` with audit logging.

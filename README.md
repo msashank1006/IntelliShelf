@@ -7,7 +7,7 @@
 
 IntelliShelf transforms traditional multi-floor libraries into smart digital learning spaces by connecting book discovery and physical copy availability directly to interactive **3D indoor wayfinding**, **QR shelf verification**, and an **AI library assistant interface**.
 
-> **Supabase Backend Architecture Ready:** Complete normalized PostgreSQL schema migrations (`supabase/migrations/*`), Row Level Security policies, transactional PL/pgSQL RPCs, Storage buckets, Realtime publication, Deno Edge Functions (`ai-assistant`, `admin-provision-librarian`), deterministic seed (`supabase/seed.sql`), and typed `@supabase/supabase-js` frontend services are implemented. Live remote execution activates when `.env.local` is configured with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+> **Live Supabase & Gemini AI Active (`Phase 4 Complete`):** Complete normalized PostgreSQL schema (`supabase/migrations/202612090001`–`0007`), Row Level Security policies, transactional PL/pgSQL RPCs, Storage buckets, Realtime publication, Deno Edge Functions (`ai-assistant` powered by server-side Gemini `gemini-3.5-flash-lite` + retrieval tool calling, and `admin-provision-librarian`), deterministic seed (`supabase/seed.sql`), and typed `@supabase/supabase-js` frontend services are live and verified against project `lzvmwesptvraqnyappkg`.
 
 ## Key Features
 
@@ -15,7 +15,7 @@ IntelliShelf transforms traditional multi-floor libraries into smart digital lea
 - **Interactive 3D Library Navigation (`/navigate`):** Genuine Three.js / React Three Fiber single-floor architectural cutaway with **Overview**, simulated **First-Person Walkthrough**, **Shelf Locator**, **Accessible Routing**, and **2D WebGL-free fallback**.
 - _*A* Indoor Pathfinding Engine:_* Graph-based multi-floor shortest-path solver that avoids racks and furniture, supports multiple starting landmarks or QR checkpoints, and calculates walking distance and duration.
 - **QR Copy & Checkpoint System (`/student/scan`, `/admin/qr`):** Versioned, schema-validated QR payloads (`INTELLISHELF:...`) supporting camera scanning, image upload, manual verification, PNG export, and label printing.
-- **Interactive 2D/3D Layout Editor (`/admin/layout`):** Grid-snapping rack placement, rotation, shelf configuration, fixture insertion, undo/redo, overlap/reachability validation, and JSON import/export synchronized directly with `/navigate`.
+- **Database-Grounded AI Librarian (`/assistant`):** Authenticated server-side Gemini (`gemini-3.5-flash-lite`) assistant using validated PostgreSQL retrieval tools (catalog, live availability, floor/rack/shelf locations, recommendations, rules), deterministic RLS loan/reservation privacy handling, multilingual English & Telugu/Tenglish support, persistent `chat_sessions`/`chat_messages`, rate limiting, and direct 3D shelf navigation.
 - **Book-Centric Student Portal & Rule-Based Recommendations:** Top 10 ranked picks carousel, Continue Reading progress tracking, Reading Lists, Favorites, Reservations, Borrowing History, and Notifications.
 - **Librarian Management & Analytics:** Title & copy CRUD, student directory, circulation desk (issue/return), reservation queue approvals, Recharts visualizations, and CSV export.
 
@@ -81,11 +81,12 @@ Both the Three.js 3D scene and the A* pathfinding engine read from the same `Lib
 
 ## Known Limitations
 
-- Applying migrations (`npx supabase db push`), running live RLS integration against PostgreSQL, and invoking Gemini require a configured `.env.local` Supabase project (and `GEMINI_API_KEY` secret set on Edge Functions). Until configured, portals clearly operate in local demonstration mode.
-- Physical device camera scanning cannot be verified in headless Chromium; deterministic QR simulation and file/manual decoding are verified via unit and Playwright tests.
+- **Known Limitations & Deployment:** Google AI Studio Free-tier quotas apply (safeguarded by server-side `check_ai_rate_limit(12, 150)`); Gemini responses use deterministic JSON + tool calling rather than SSE streaming for citation validation reliability; production Vercel deployment awaits owner authorization.
+- **Physical Camera Tests:** Physical device camera scanning cannot be verified in headless Chromium; deterministic QR simulation and file/manual decoding are verified via unit and Playwright tests.
 
 ## Documentation Index
 
+- [AI Assistant Architecture](./docs/AI_ASSISTANT.md)
 - [Backend Architecture](./docs/BACKEND.md)
 - [PostgreSQL Database Design](./docs/DATABASE.md)
 - [Security & RLS Policies](./docs/SECURITY.md)

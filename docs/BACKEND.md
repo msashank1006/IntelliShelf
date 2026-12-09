@@ -11,9 +11,9 @@ IntelliShelf uses **Supabase** (PostgreSQL 17, Supabase Auth, Supabase Realtime,
 - **Clean Service Separation:**
   - `src/lib/supabase/client.ts`: Typed `SupabaseClient<Database>` factory using `VITE_SUPABASE_URL` & `VITE_SUPABASE_PUBLISHABLE_KEY`.
   - `src/stores/useAuthStore.ts`: Auth lifecycle, role lookup, profile persistence, and password recovery.
-  - `src/services/supabase/*`: Domain services (`catalogService`, `circulationService`, `layoutService`, `personalLibraryService`, `adminService`, `assistantService`, `realtimeSync`).
-  - `supabase/functions/*`: Privileged server-side Deno Edge Functions (`ai-assistant`, `admin-provision-librarian`).
+  - `src/services/supabase/*`: Domain services (`catalogService`, `circulationService`, `layoutService`, `personalLibraryService`, `adminService`, `assistantService`, `chatService`, `realtimeSync`, `resolvers`).
+  - `supabase/functions/*`: Privileged server-side Deno Edge Functions (`ai-assistant` powered by live Gemini 3.5 Flash-Lite + retrieval tools, and `admin-provision-librarian`).
 
 ## Local Preview Fallback Behavior
 
-When `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are unset (e.g., before linking a remote or Docker Supabase instance), `isSupabaseConfigured()` returns `false`, clearly labeling portals as Local Demonstration Mode. Once configured, every database error propagates explicitly without silently masking failures with local demo data.
+When `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are unset (e.g., before linking a remote or Docker Supabase instance), `isSupabaseConfigured()` returns `false`, clearly labeling portals as Local Demonstration Mode. Once configured, every database error propagates explicitly without silently masking failures with local demo data. On `/assistant`, unauthenticated visitors receive an explicitly labeled local catalog preview and are prompted to sign in to invoke the live Gemini Edge Function.
