@@ -94,7 +94,7 @@ async function main() {
 
     for (const sec of DEFAULT_LIBRARY_LAYOUT.sections) {
       lines.push(
-        `  insert into public.library_sections (layout_id, floor_code, section_code, name, subject_area, color, x, z, width, depth) values (v_layout_id, ${sqlStr(sec.floorId)}, ${sqlStr(sec.id)}, ${sqlStr(sec.name)}, ${sqlStr(sec.subjectArea)}, ${sqlStr(sec.color)}, ${sqlNum(sec.x)}, ${sqlNum(sec.z)}, ${sqlNum(sec.width)}, ${sqlNum(sec.depth)}) on conflict (layout_id, section_code) do update set name = excluded.name, subject_area = excluded.subject_area, color = excluded.color, x = excluded.x, z = excluded.z, width = excluded.width, depth = excluded.depth;`,
+        `  insert into public.library_sections (layout_id, floor_code, section_code, name, subject_area, color, x, z, width, depth) values (v_layout_id, ${sqlStr(sec.floorId)}, ${sqlStr(sec.id)}, ${sqlStr(sec.name)}, ${sqlStr(sec.subjectArea)}, ${sqlStr(sec.color)}, ${sqlNum(sec.bounds.x)}, ${sqlNum(sec.bounds.z)}, ${sqlNum(sec.bounds.width)}, ${sqlNum(sec.bounds.depth)}) on conflict (layout_id, section_code) do update set name = excluded.name, subject_area = excluded.subject_area, color = excluded.color, x = excluded.x, z = excluded.z, width = excluded.width, depth = excluded.depth;`,
       )
     }
 

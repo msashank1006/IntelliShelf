@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { isSupabaseConfigured } from '@/config/env'
 import { INITIAL_BOOKS } from '@/data/books'
 import { INITIAL_COPIES } from '@/data/copies'
 import { DEFAULT_LIBRARY_LAYOUT } from '@/data/libraryLayout'
@@ -12,6 +13,34 @@ import {
   INITIAL_TRANSACTIONS,
 } from '@/data/seedState'
 import { encodeQRPayload } from '@/features/qr/qrCodec'
+import {
+  addBookToReadingListInDb,
+  archiveOrDeleteBookInDb,
+  borrowCopyRpc,
+  cancelReservationRpc,
+  createReadingListInDb,
+  fetchActiveLibraryLayout,
+  fetchCatalogAndInventory,
+  fetchCirculationAndNotifications,
+  fetchLibrarySettingsFromDb,
+  fetchPersonalLibraryState,
+  fetchStudentsDirectory,
+  markAllNotificationsReadInDb,
+  markNotificationReadInDb,
+  recordBookInteractionInDb,
+  removeBookFromReadingListInDb,
+  reserveBookRpc,
+  returnCopyRpc,
+  saveActiveLibraryLayoutToDb,
+  toggleFavoriteInDb,
+  updateLibrarySettingsInDb,
+  updateReservationStatusRpc,
+  upsertBookInDb,
+  upsertCopyInDb,
+  upsertReadingProgressInDb,
+} from '@/services/supabase'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useToastStore } from '@/stores/useToastStore'
 import type {
   Book,
   BookCopy,
@@ -64,6 +93,8 @@ interface LibraryPersistedState {
   qrScanHistory: QRScanHistoryEntry[]
   qrScansCount: number
   navigationRoutesCount: number
+  backendSyncStatus: 'idle' | 'syncing' | 'synced' | 'error'
+  backendSyncError: string | null
 }
 
 interface LibraryActions {
@@ -131,6 +162,9 @@ interface LibraryActions {
   // Settings & Reset
   updateSettings: (updates: Partial<LibrarySettings>) => void
   resetDemoData: () => void
+
+  // Supabase Backend Hydration & Sync
+  syncFromSupabase: () => Promise<void>
 }
 
 export type LibraryStore = LibraryPersistedState & LibraryActions
@@ -163,7 +197,18 @@ function getDefaultPersistedState(): LibraryPersistedState {
     qrScanHistory: [],
     qrScansCount: 14,
     navigationRoutesCount: 28,
+    backendSyncStatus: 'idle',
+    backendSyncError: null,
   }
+}
+
+function reportBackendError(action: string, error: unknown) {
+  const message = error instanceof Error ? error.message : 'Unexpected backend error.'
+  useToastStore.getState().push({
+    title: `${action} failed`,
+    description: message,
+    tone: 'error',
+  })
 }
 
 export const useLibraryStore = create<LibraryStore>()(
@@ -191,23 +236,33 @@ export const useLibraryStore = create<LibraryStore>()(
           ),
         })),
 
-      toggleFavorite: (bookId) =>
-        set((state) => {
-          const exists = state.favorites.includes(bookId)
-          return {
-            favorites: exists
-              ? state.favorites.filter((id) => id !== bookId)
-              : [bookId, ...state.favorites],
-          }
-        }),
+      toggleFavorite: (bookId) => {
+        const prev = get().favorites
+        const exists = prev.includes(bookId)
+        set({
+          favorites: exists ? prev.filter((id) => id !== bookId) : [bookId, ...prev],
+        })
+        const uid = useAuthStore.getState().user?.id
+        if (isSupabaseConfigured() && uid) {
+          void toggleFavoriteInDb(uid, bookId, !exists).catch((err) => {
+            set({ favorites: prev })
+            reportBackendError('Update favorite', err)
+          })
+        }
+      },
 
-      recordBookView: (bookId) =>
+      recordBookView: (bookId) => {
         set((state) => ({
           recentlyViewedIds: [
             bookId,
             ...state.recentlyViewedIds.filter((id) => id !== bookId),
           ].slice(0, 12),
-        })),
+        }))
+        const uid = useAuthStore.getState().user?.id
+        if (isSupabaseConfigured() && uid) {
+          void recordBookInteractionInDb(uid, bookId, 'view').catch(() => {})
+        }
+      },
 
       recordSearch: (query) => {
         const trimmed = query.trim()
@@ -239,6 +294,7 @@ export const useLibraryStore = create<LibraryStore>()(
 
       updateReadingProgress: (bookId, progress) => {
         const clamped = Math.max(0, Math.min(100, Math.round(progress)))
+        const prevMap = get().readingProgressByBookId
         set((state) => ({
           readingProgressByBookId: {
             ...state.readingProgressByBookId,
@@ -252,9 +308,23 @@ export const useLibraryStore = create<LibraryStore>()(
               : txn,
           ),
         }))
+        const uid = useAuthStore.getState().user?.id
+        if (isSupabaseConfigured() && uid) {
+          void upsertReadingProgressInDb(uid, bookId, clamped).catch((err) => {
+            set({ readingProgressByBookId: prevMap })
+            reportBackendError('Update reading progress', err)
+          })
+        }
       },
 
-      createReadingList: (name, description) =>
+      createReadingList: (name, description) => {
+        const uid = useAuthStore.getState().user?.id
+        if (isSupabaseConfigured() && uid) {
+          void createReadingListInDb(uid, name.trim(), description.trim())
+            .then((created) => set((state) => ({ readingLists: [created, ...state.readingLists] })))
+            .catch((err) => reportBackendError('Create reading list', err))
+          return
+        }
         set((state) => ({
           readingLists: [
             {
@@ -267,7 +337,8 @@ export const useLibraryStore = create<LibraryStore>()(
             },
             ...state.readingLists,
           ],
-        })),
+        }))
+      },
 
       renameReadingList: (listId, name, description) =>
         set((state) => ({
@@ -283,7 +354,7 @@ export const useLibraryStore = create<LibraryStore>()(
           ),
         })),
 
-      addBookToReadingList: (listId, bookId) =>
+      addBookToReadingList: (listId, bookId) => {
         set((state) => ({
           readingLists: state.readingLists.map((list) =>
             list.id === listId && !list.bookIds.includes(bookId)
@@ -294,9 +365,16 @@ export const useLibraryStore = create<LibraryStore>()(
                 }
               : list,
           ),
-        })),
+        }))
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void addBookToReadingListInDb(listId, bookId).catch((err) => {
+            reportBackendError('Add book to reading list', err)
+            void get().syncFromSupabase()
+          })
+        }
+      },
 
-      removeBookFromReadingList: (listId, bookId) =>
+      removeBookFromReadingList: (listId, bookId) => {
         set((state) => ({
           readingLists: state.readingLists.map((list) =>
             list.id === listId
@@ -307,7 +385,14 @@ export const useLibraryStore = create<LibraryStore>()(
                 }
               : list,
           ),
-        })),
+        }))
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void removeBookFromReadingListInDb(listId, bookId).catch((err) => {
+            reportBackendError('Remove book from reading list', err)
+            void get().syncFromSupabase()
+          })
+        }
+      },
 
       createReservation: (bookId, copyId) => {
         const state = get()
@@ -387,13 +472,22 @@ export const useLibraryStore = create<LibraryStore>()(
           notifications: [notification, ...state.notifications],
         })
 
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void reserveBookRpc(bookId, targetCopy.id)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Book reservation', err)
+              void get().syncFromSupabase()
+            })
+        }
+
         return {
           ok: true,
           message: `Reserved copy ${targetCopy.accessionNumber} for pickup.`,
         }
       },
 
-      cancelReservation: (reservationId) =>
+      cancelReservation: (reservationId) => {
         set((state) => {
           const target = state.reservations.find((r) => r.id === reservationId)
           if (!target) return state
@@ -405,9 +499,18 @@ export const useLibraryStore = create<LibraryStore>()(
               c.id === target.copyId && c.status === 'reserved' ? { ...c, status: 'available' } : c,
             ),
           }
-        }),
+        })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void cancelReservationRpc(reservationId)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Cancel reservation', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
 
-      updateReservationStatus: (reservationId, status) =>
+      updateReservationStatus: (reservationId, status) => {
         set((state) => {
           const target = state.reservations.find((r) => r.id === reservationId)
           if (!target) return state
@@ -424,7 +527,16 @@ export const useLibraryStore = create<LibraryStore>()(
                 )
               : state.copies,
           }
-        }),
+        })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void updateReservationStatusRpc(reservationId, status)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Update reservation', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
 
       issueBookCopy: (studentId, copyId) => {
         const state = get()
@@ -470,6 +582,15 @@ export const useLibraryStore = create<LibraryStore>()(
           ),
         })
 
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void borrowCopyRpc(studentId, copy.id)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Issue copy', err)
+              void get().syncFromSupabase()
+            })
+        }
+
         return { ok: true, message: `Issued ${copy.accessionNumber} successfully.` }
       },
 
@@ -492,24 +613,42 @@ export const useLibraryStore = create<LibraryStore>()(
           ),
         })
 
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void returnCopyRpc(transactionId)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Return copy', err)
+              void get().syncFromSupabase()
+            })
+        }
+
         return { ok: true, message: 'Book copy returned and marked available on shelf.' }
       },
 
-      markNotificationRead: (notificationId) =>
+      markNotificationRead: (notificationId) => {
         set((state) => ({
           notifications: state.notifications.map((n) =>
             n.id === notificationId ? { ...n, read: true } : n,
           ),
-        })),
+        }))
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void markNotificationReadInDb(notificationId).catch(() => {})
+        }
+      },
 
-      markAllNotificationsRead: () =>
+      markAllNotificationsRead: () => {
         set((state) => ({
           notifications: state.notifications.map((n) =>
             n.studentId === state.activeStudentId ? { ...n, read: true } : n,
           ),
-        })),
+        }))
+        const uid = useAuthStore.getState().user?.id
+        if (isSupabaseConfigured() && uid) {
+          void markAllNotificationsReadInDb(uid).catch(() => {})
+        }
+      },
 
-      upsertBook: (book) =>
+      upsertBook: (book) => {
         set((state) => {
           const exists = state.books.some((b) => b.id === book.id)
           return {
@@ -517,7 +656,16 @@ export const useLibraryStore = create<LibraryStore>()(
               ? state.books.map((b) => (b.id === book.id ? book : b))
               : [book, ...state.books],
           }
-        }),
+        })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void upsertBookInDb(book)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Save book', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
 
       deleteBook: (bookId) => {
         const state = get()
@@ -536,6 +684,14 @@ export const useLibraryStore = create<LibraryStore>()(
           favorites: state.favorites.filter((id) => id !== bookId),
           reservations: state.reservations.filter((r) => r.bookId !== bookId),
         })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void archiveOrDeleteBookInDb(bookId)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Remove book', err)
+              void get().syncFromSupabase()
+            })
+        }
         return { ok: true, message: 'Book and associated unloaned copies removed.' }
       },
 
@@ -554,10 +710,18 @@ export const useLibraryStore = create<LibraryStore>()(
         )
         const newCopy: BookCopy = { ...copyInput, id, qrCodeValue }
         set({ copies: [newCopy, ...state.copies] })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void upsertCopyInDb(newCopy)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Add physical copy', err)
+              void get().syncFromSupabase()
+            })
+        }
         return newCopy
       },
 
-      updateBookCopy: (copyId, updates) =>
+      updateBookCopy: (copyId, updates) => {
         set((state) => ({
           copies: state.copies.map((copy) =>
             copy.id === copyId
@@ -568,9 +732,29 @@ export const useLibraryStore = create<LibraryStore>()(
                 }
               : copy,
           ),
-        })),
+        }))
+        const updated = get().copies.find((c) => c.id === copyId)
+        if (updated && isSupabaseConfigured() && useAuthStore.getState().user) {
+          void upsertCopyInDb(updated)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Update copy', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
 
-      updateLayout: (layout) => set({ layout }),
+      updateLayout: (layout) => {
+        set({ layout })
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void saveActiveLibraryLayoutToDb(layout)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Save 3D layout', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
 
       updateRack: (rackId, updates) =>
         set((state) => ({
@@ -601,12 +785,72 @@ export const useLibraryStore = create<LibraryStore>()(
           ].slice(0, 15),
         })),
 
-      updateSettings: (updates) =>
+      updateSettings: (updates) => {
         set((state) => ({
           settings: { ...state.settings, ...updates },
-        })),
+        }))
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void updateLibrarySettingsInDb(updates).catch((err) => {
+            reportBackendError('Update library settings', err)
+            void get().syncFromSupabase()
+          })
+        }
+      },
 
       resetDemoData: () => set(getDefaultPersistedState()),
+
+      syncFromSupabase: async () => {
+        if (!isSupabaseConfigured()) return
+        set({ backendSyncStatus: 'syncing', backendSyncError: null })
+        try {
+          const authState = useAuthStore.getState()
+          const userId = authState.user?.id
+          const role = authState.role
+
+          const [{ books, copies, bookUuidToKey, copyUuidToKey }, remoteLayout, remoteSettings] =
+            await Promise.all([
+              fetchCatalogAndInventory(),
+              fetchActiveLibraryLayout(),
+              fetchLibrarySettingsFromDb(),
+            ])
+
+          const patch: Partial<LibraryPersistedState> = {
+            books,
+            copies,
+            backendSyncStatus: 'synced',
+            backendSyncError: null,
+          }
+          if (remoteLayout) patch.layout = remoteLayout
+          if (remoteSettings) patch.settings = remoteSettings
+
+          if (userId) {
+            const [circulation, personal] = await Promise.all([
+              fetchCirculationAndNotifications({ bookUuidToKey, copyUuidToKey }),
+              fetchPersonalLibraryState({ userId, bookUuidToKey }),
+            ])
+            patch.transactions = circulation.transactions
+            patch.reservations = circulation.reservations
+            patch.notifications = circulation.notifications
+            patch.favorites = personal.favoriteIds
+            patch.readingLists = personal.readingLists
+            patch.readingProgressByBookId = personal.readingProgressByBookId
+            patch.recentlyViewedIds = personal.recentlyViewedIds
+            patch.activeStudentId = userId
+
+            if (role === 'librarian') {
+              patch.students = await fetchStudentsDirectory()
+            }
+          }
+
+          set(patch)
+        } catch (err) {
+          set({
+            backendSyncStatus: 'error',
+            backendSyncError:
+              err instanceof Error ? err.message : 'Unable to synchronize with Supabase backend.',
+          })
+        }
+      },
     }),
     {
       name: 'intellishelf-demo-state-v2',

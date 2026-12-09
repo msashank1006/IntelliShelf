@@ -3,8 +3,10 @@ import { Bot, Compass, Eye, Plus, Send, Sparkles, Trash2, UserRound } from 'luci
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Container, PageHeader } from '@/components/layout'
 import { Badge, BookCover, Button, Card } from '@/components/ui'
+import { isSupabaseConfigured } from '@/config/env'
 import { generateLocalAssistantReply } from '@/features/assistant/localAssistant'
 import { getBookAvailability } from '@/features/books/catalogUtils'
+import { createAssistantService } from '@/services/supabase/assistantService'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import type { AssistantMessage } from '@/types/library'
 
@@ -68,6 +70,7 @@ export function AssistantPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? threads[0]
+  const assistantService = createAssistantService({ books, copies, layout })
 
   const sendPrompt = (text: string) => {
     const trimmed = text.trim()
@@ -97,17 +100,23 @@ export function AssistantPage() {
     setInput('')
     setIsLoading(true)
 
-    setTimeout(() => {
-      const reply = generateLocalAssistantReply(trimmed, { books, copies, layout })
-      setThreads((prev) =>
-        prev.map((thread) =>
-          thread.id === activeThread.id
-            ? { ...thread, messages: [...thread.messages, reply] }
-            : thread,
-        ),
-      )
-      setIsLoading(false)
-    }, 220)
+    void assistantService
+      .sendMessage(trimmed, activeThread.messages)
+      .then((reply) => {
+        setThreads((prev) =>
+          prev.map((thread) =>
+            thread.id === activeThread.id
+              ? { ...thread, messages: [...thread.messages, reply] }
+              : thread,
+          ),
+        )
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Library Assistant.')
+      })
+      .finally(() => {
+        setIsLoading(false)
+      })
   }
 
   const handleSubmit = (event: FormEvent) => {
@@ -137,7 +146,11 @@ export function AssistantPage() {
   return (
     <Container size="xl" className="space-y-6">
       <PageHeader
-        badge="Local Demonstration Assistant"
+        badge={
+          isSupabaseConfigured()
+            ? 'Assistant Edge Interface (Catalog Grounded)'
+            : 'Local Demonstration Assistant'
+        }
         badgeVariant="cyan"
         title="Library Assistant"
         description="Retrieves book locations, availability, and subject suggestions directly from the local demonstration catalog. Gemini API integration will connect through a secure server endpoint later."

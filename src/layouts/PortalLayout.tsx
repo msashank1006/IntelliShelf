@@ -81,6 +81,7 @@ export function PortalLayout({
   const markNotificationRead = useLibraryStore((state) => state.markNotificationRead)
   const markAllNotificationsRead = useLibraryStore((state) => state.markAllNotificationsRead)
   const setDemoRole = useLibraryStore((state) => state.setDemoRole)
+  const backendSyncStatus = useLibraryStore((state) => state.backendSyncStatus)
   const authProfile = useAuthStore((state) => state.profile)
   const authStudentProfile = useAuthStore((state) => state.studentProfile)
   const signOutAuth = useAuthStore((state) => state.signOut)
@@ -358,7 +359,13 @@ export function PortalLayout({
             <div className="hidden sm:block">
               <p className="font-display text-sm font-bold text-[var(--is-text)]">{portalTitle}</p>
               <p className="text-[11px] text-[var(--is-text-muted)]">
-                Demonstration portal · Local data
+                {supabaseReady
+                  ? backendSyncStatus === 'syncing'
+                    ? 'Supabase PostgreSQL · Syncing...'
+                    : backendSyncStatus === 'error'
+                      ? 'Supabase PostgreSQL · Sync error'
+                      : 'Supabase PostgreSQL · Live Realtime'
+                  : 'Demonstration portal · Local data'}
               </p>
             </div>
           </div>
