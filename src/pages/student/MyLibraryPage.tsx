@@ -182,7 +182,7 @@ export function MyLibraryPage() {
               aria-selected={selected}
               onClick={() => switchTab(tab.id)}
               className={cn(
-                'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors',
+                'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold',
                 selected
                   ? 'border-brand-blue bg-brand-blue text-white'
                   : 'border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]',

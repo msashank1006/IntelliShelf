@@ -29,18 +29,22 @@ import { useToastStore } from '@/stores/useToastStore'
 import type { SubjectCategory } from '@/types/library'
 import { cn } from '@/utils/cn'
 
-const RANK_COLORS = [
-  '#F59E0B', // 1. Amber
-  '#8B5CF6', // 2. Violet
-  '#14B8A6', // 3. Teal
-  '#F97316', // 4. Coral
-  '#EC4899', // 5. Pink
-  '#3B82F6', // 6. Blue
-  '#84CC16', // 7. Lime
-  '#06B6D4', // 8. Cyan
-  '#6366F1', // 9. Indigo
-  '#F43F5E', // 10. Rose
-] as const
+const RANK_STYLES: Array<{
+  numeral: string
+  coverAccent: string
+  coverSecondary: string
+}> = [
+  { numeral: '#7C3AED', coverAccent: '#4C1D95', coverSecondary: '#7C3AED' }, // 1. Purple
+  { numeral: '#0284C7', coverAccent: '#075985', coverSecondary: '#0EA5E9' }, // 2. Ocean blue
+  { numeral: '#EAB308', coverAccent: '#B45309', coverSecondary: '#F59E0B' }, // 3. Golden yellow
+  { numeral: '#10B981', coverAccent: '#065F46', coverSecondary: '#10B981' }, // 4. Emerald green
+  { numeral: '#F97316', coverAccent: '#9A3412', coverSecondary: '#FB923C' }, // 5. Coral
+  { numeral: '#F43F5E', coverAccent: '#9F1239', coverSecondary: '#F43F5E' }, // 6. Crimson Rose
+  { numeral: '#4F46E5', coverAccent: '#312E81', coverSecondary: '#6366F1' }, // 7. Indigo
+  { numeral: '#14B8A6', coverAccent: '#0F766E', coverSecondary: '#14B8A6' }, // 8. Teal
+  { numeral: '#EC4899', coverAccent: '#831843', coverSecondary: '#EC4899' }, // 9. Pink
+  { numeral: '#06B6D4', coverAccent: '#155E75', coverSecondary: '#06B6D4' }, // 10. Cyan
+]
 
 const DISCOVER_SUBJECTS: Array<{
   subject: SubjectCategory
@@ -265,23 +269,37 @@ export function StudentDashboardPage() {
               tabIndex={0}
               onKeyDown={handleCarouselKeyDown}
               aria-label="Top 10 personalized book picks carousel (use left and right arrows to scroll)"
-              className="scrollbar-none flex w-full max-w-full gap-6 overflow-x-auto px-1 pt-2 pb-3 snap-x snap-mandatory focus-visible:rounded-2xl"
+              className="scrollbar-none flex w-full max-w-full gap-4 overflow-x-auto px-1 pt-3 pb-4 snap-x snap-mandatory focus-visible:rounded-2xl sm:gap-5"
             >
               {top10Picks.map((item, idx) => {
                 const isFav = favorites.includes(item.book.id)
                 const rack = item.availability.primaryRack
-                const rankColor = RANK_COLORS[idx % RANK_COLORS.length]
+                const rankStyle = RANK_STYLES[idx % RANK_STYLES.length]
+                const isTwoDigit = idx === 9
                 return (
                   <article
                     key={item.book.id}
-                    className="group relative flex w-48 shrink-0 snap-start flex-col sm:w-52"
+                    className={cn(
+                      'group relative flex shrink-0 snap-start flex-col',
+                      isTwoDigit ? 'w-52 sm:w-56' : 'w-44 sm:w-48',
+                    )}
                   >
-                    {/* Editorial Cover + Oversized Colorful Rank Numeral */}
-                    <div className="relative flex items-end pl-8 pt-2">
+                    {/* Editorial Cover + 70-90% Height Oversized Rank Numeral */}
+                    <div
+                      className={cn(
+                        'relative flex items-end pt-1',
+                        isTwoDigit ? 'pl-16 sm:pl-18' : 'pl-11 sm:pl-12',
+                      )}
+                    >
                       <span
                         aria-label={`Rank ${idx + 1}`}
-                        style={{ color: rankColor }}
-                        className="pointer-events-none absolute bottom-1 left-0 z-0 font-display text-[84px] leading-[0.82] font-black tracking-tighter drop-shadow-sm select-none"
+                        style={{ color: rankStyle.numeral }}
+                        className={cn(
+                          'pointer-events-none absolute bottom-0 left-0 z-0 font-display leading-[0.76] font-black select-none drop-shadow-[0_3px_10px_rgba(15,23,42,0.16)]',
+                          isTwoDigit
+                            ? 'text-[116px] tracking-[-0.09em] sm:text-[128px]'
+                            : 'text-[138px] tracking-tighter sm:text-[156px]',
+                        )}
                       >
                         {idx + 1}
                       </span>
@@ -295,10 +313,10 @@ export function StudentDashboardPage() {
                             callNumber={item.book.callNumber}
                             coverUrl={item.book.coverUrl}
                             motif={item.book.coverMotif}
-                            accent={item.book.coverAccent}
-                            secondary={item.book.coverSecondary}
+                            accent={rankStyle.coverAccent}
+                            secondary={rankStyle.coverSecondary}
                             size="md"
-                            className="shadow-[0_14px_28px_-10px_rgba(15,23,42,0.5)] transition-transform duration-200 group-hover:-translate-y-1.5"
+                            className="shadow-[0_18px_36px_-10px_rgba(15,23,42,0.52),0_6px_14px_-4px_rgba(15,23,42,0.22)] transition-transform duration-200 group-hover:-translate-y-1.5"
                           />
                         </Link>
                         <button
@@ -316,7 +334,7 @@ export function StudentDashboardPage() {
                               ? `Remove ${item.book.title} from favorites`
                               : `Bookmark ${item.book.title}`
                           }
-                          className="absolute top-2.5 right-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-950/70 text-white backdrop-blur-xs transition-transform hover:scale-105"
+                          className="absolute top-2 right-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-950/70 text-white backdrop-blur-xs transition-transform hover:scale-105"
                         >
                           <Heart
                             className={cn(
@@ -330,7 +348,12 @@ export function StudentDashboardPage() {
                     </div>
 
                     {/* Compact Metadata Under Cover */}
-                    <div className="mt-3 space-y-1 pl-8">
+                    <div
+                      className={cn(
+                        'mt-2.5 space-y-0.5',
+                        isTwoDigit ? 'pl-16 sm:pl-18' : 'pl-11 sm:pl-12',
+                      )}
+                    >
                       <Link to={`/books/${item.book.id}`}>
                         <h3 className="line-clamp-1 font-display text-sm font-bold text-[var(--is-text)] group-hover:text-brand-blue dark:group-hover:text-brand-cyan">
                           {item.book.title}
