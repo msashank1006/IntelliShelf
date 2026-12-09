@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { MotionConfig } from 'motion/react'
 import { ToastViewport } from '@/components/ui/Toast'
 import { isSupabaseConfigured } from '@/config/env'
@@ -17,6 +17,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const authUserId = useAuthStore((state) => state.user?.id)
   const authRole = useAuthStore((state) => state.role)
   const syncFromSupabase = useLibraryStore((state) => state.syncFromSupabase)
+  const clearUserSessionData = useLibraryStore((state) => state.clearUserSessionData)
+  const prevAuthUserIdRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
     void initializeAuth()
@@ -24,6 +26,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return
+    // Clear cached user records immediately on logout or account switch
+    if (prevAuthUserIdRef.current && prevAuthUserIdRef.current !== authUserId) {
+      clearUserSessionData()
+    }
+    prevAuthUserIdRef.current = authUserId
+
     void syncFromSupabase()
     const unsubscribe = subscribeToLibraryRealtime({
       onInventoryChange: () => void syncFromSupabase(),
@@ -32,7 +40,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       onLayoutChange: () => void syncFromSupabase(),
     })
     return unsubscribe
-  }, [authUserId, authRole, syncFromSupabase])
+  }, [authUserId, authRole, syncFromSupabase, clearUserSessionData])
 
   return (
     <MotionConfig reducedMotion="user">

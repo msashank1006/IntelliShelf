@@ -77,4 +77,61 @@ describe('ProtectedRoute authorization checks', () => {
     expect(screen.getByText('Librarian Authorization Required')).toBeInTheDocument()
     expect(screen.queryByText('Admin Console')).not.toBeInTheDocument()
   })
+
+  it('waits for auth initialization before redirecting and avoids unmounting on background token refresh', () => {
+    useAuthStore.setState({
+      session: null,
+      user: null,
+      role: null,
+      loading: true,
+      initialized: false,
+    })
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/student/dashboard']}>
+        <Routes>
+          <Route path="/login" element={<div>Login Gate</div>} />
+          <Route
+            path="/student/dashboard"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <div>Student Secret</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    // Still initializing -> never redirects prematurely
+    expect(screen.queryByText('Login Gate')).not.toBeInTheDocument()
+
+    // Background token refresh while signed in keeps mounted content visible
+    useAuthStore.setState({
+      session: { access_token: 'tok-refreshed', user: { id: 'u1' } } as never,
+      user: { id: 'u1' } as never,
+      role: 'student',
+      loading: true,
+      initialized: true,
+    })
+
+    rerender(
+      <MemoryRouter initialEntries={['/student/dashboard']}>
+        <Routes>
+          <Route path="/login" element={<div>Login Gate</div>} />
+          <Route
+            path="/student/dashboard"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <div>Student Secret</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Student Secret')).toBeInTheDocument()
+    expect(screen.queryByText('Login Gate')).not.toBeInTheDocument()
+  })
 })

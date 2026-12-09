@@ -315,7 +315,7 @@ export function ExplorePage() {
       </div>
 
       {/* Integrated Personalized Recommendations Strip */}
-      {!query && subject === 'All' && personalizedPicks.length > 0 ? (
+      {!query && subject === 'All' && activeStudent && personalizedPicks.length > 0 ? (
         <section
           aria-label="Personalized recommendations"
           className="rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] p-4"
@@ -327,7 +327,7 @@ export function ExplorePage() {
                 aria-hidden="true"
               />
               <h2 className="font-display text-sm font-bold text-[var(--is-text)]">
-                Recommended for {activeStudent.name.split(' ')[0]}
+                Recommended for {(activeStudent?.name ?? 'You').split(' ')[0]}
               </h2>
             </div>
             <Link

@@ -11,7 +11,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Container } from '@/components/layout'
 import { Badge, BrandMark, Button, Card, Input, Select } from '@/components/ui'
@@ -40,6 +40,10 @@ export function LoginPage() {
   const supabaseReady = isSupabaseConfigured()
   const signInWithPassword = useAuthStore((state) => state.signInWithPassword)
   const authLoading = useAuthStore((state) => state.loading)
+  const authSession = useAuthStore((state) => state.session)
+  const authRole = useAuthStore((state) => state.role)
+  const authInitialized = useAuthStore((state) => state.initialized)
+  const signingOut = useAuthStore((state) => state.signingOut)
   const setDemoRole = useLibraryStore((state) => state.setDemoRole)
   const pushToast = useToastStore((state) => state.push)
   const [showPassword, setShowPassword] = useState(false)
@@ -54,6 +58,12 @@ export function LoginPage() {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
   })
+
+  if (supabaseReady && authInitialized && authSession && !signingOut) {
+    const destination =
+      redirectTo || (authRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard')
+    return <Navigate to={destination} replace />
+  }
 
   const onSubmit = async (data: LoginFormValues) => {
     setFormError(null)
@@ -262,6 +272,10 @@ export function RegisterPage() {
   const signUpStudent = useAuthStore((state) => state.signUpStudent)
   const resendVerification = useAuthStore((state) => state.resendVerification)
   const authLoading = useAuthStore((state) => state.loading)
+  const authSession = useAuthStore((state) => state.session)
+  const authRole = useAuthStore((state) => state.role)
+  const authInitialized = useAuthStore((state) => state.initialized)
+  const signingOut = useAuthStore((state) => state.signingOut)
   const pushToast = useToastStore((state) => state.push)
 
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null)
@@ -278,6 +292,12 @@ export function RegisterPage() {
       academicYear: '2nd Year',
     },
   })
+
+  if (supabaseReady && authInitialized && authSession && !signingOut) {
+    return (
+      <Navigate to={authRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'} replace />
+    )
+  }
 
   const onSubmit = async (data: RegisterFormValues) => {
     setFormError(null)
@@ -721,14 +741,20 @@ export function OnboardingPage() {
 
   const currentStudent = students.find((s) => s.id === activeStudentId) ?? students[0]
   const [department, setDepartment] = useState(
-    authStudentProfile?.department ?? currentStudent.department,
+    authStudentProfile?.department ??
+      currentStudent?.department ??
+      'Computer Science & Engineering',
   )
   const [academicYear, setAcademicYear] = useState(
-    authStudentProfile?.academic_year ?? currentStudent.academicYear,
+    authStudentProfile?.academic_year ?? currentStudent?.academicYear ?? '2nd Year',
   )
-  const [interests, setInterests] = useState<SubjectCategory[]>(currentStudent.interests)
+  const [interests, setInterests] = useState<SubjectCategory[]>(
+    currentStudent?.interests ?? ['Programming', 'Algorithms'],
+  )
   const [preferredDifficulty, setPreferredDifficulty] = useState<BookDifficulty>(
-    authStudentProfile?.preferred_difficulty ?? currentStudent.preferredDifficulty,
+    authStudentProfile?.preferred_difficulty ??
+      currentStudent?.preferredDifficulty ??
+      'Intermediate',
   )
   const [saving, setSaving] = useState(false)
 

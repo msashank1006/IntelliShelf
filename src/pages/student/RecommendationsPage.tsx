@@ -53,9 +53,10 @@ export function RecommendationsPage() {
             Personalized Recommendations
           </h1>
           <p className="text-sm text-[var(--is-text-muted)]">
-            Scored locally using your interests ({activeStudent.interests.join(', ')}),{' '}
-            {activeStudent.preferredDifficulty} reading level, saved favorites, and live copy
-            availability.
+            Scored locally using your interests (
+            {(activeStudent?.interests ?? ['Programming', 'Algorithms']).join(', ')}),{' '}
+            {activeStudent?.preferredDifficulty ?? 'Intermediate'} reading level, saved favorites,
+            and live copy availability.
           </p>
         </div>
         <Link to="/student/settings">

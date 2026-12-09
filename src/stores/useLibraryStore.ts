@@ -162,6 +162,7 @@ interface LibraryActions {
   // Settings & Reset
   updateSettings: (updates: Partial<LibrarySettings>) => void
   resetDemoData: () => void
+  clearUserSessionData: () => void
 
   // Supabase Backend Hydration & Sync
   syncFromSupabase: () => Promise<void>
@@ -799,6 +800,22 @@ export const useLibraryStore = create<LibraryStore>()(
 
       resetDemoData: () => set(getDefaultPersistedState()),
 
+      clearUserSessionData: () =>
+        set({
+          students: [],
+          activeStudentId: '',
+          demoRole: 'guest',
+          favorites: [],
+          recentlyViewedIds: [],
+          recentSearches: [],
+          readingProgressByBookId: {},
+          readingLists: [],
+          reservations: [],
+          transactions: [],
+          notifications: [],
+          qrScanHistory: [],
+        }),
+
       syncFromSupabase: async () => {
         if (!isSupabaseConfigured()) return
         set({ backendSyncStatus: 'syncing', backendSyncError: null })
@@ -845,7 +862,38 @@ export const useLibraryStore = create<LibraryStore>()(
 
             if (latestAuth.role === 'librarian') {
               patch.students = await fetchStudentsDirectory()
+            } else {
+              patch.students = [
+                {
+                  id: userId,
+                  name: latestAuth.profile?.full_name ?? latestAuth.user?.email ?? 'Student',
+                  email: latestAuth.profile?.email ?? latestAuth.user?.email ?? '',
+                  studentCode: latestAuth.studentProfile?.student_code ?? 'STUDENT',
+                  department:
+                    latestAuth.studentProfile?.department ?? 'Computer Science & Engineering',
+                  academicYear: latestAuth.studentProfile?.academic_year ?? '1st Year',
+                  interests: (personal.interests.length > 0
+                    ? personal.interests
+                    : ['Programming', 'Algorithms']) as SubjectCategory[],
+                  preferredDifficulty:
+                    latestAuth.studentProfile?.preferred_difficulty ?? 'Intermediate',
+                  status: (latestAuth.studentProfile?.status ?? 'active') as 'active' | 'suspended',
+                  joinedAt:
+                    latestAuth.studentProfile?.joined_at?.slice(0, 10) ??
+                    new Date().toISOString().slice(0, 10),
+                },
+              ]
             }
+          } else if (!userId) {
+            patch.students = []
+            patch.activeStudentId = ''
+            patch.transactions = []
+            patch.reservations = []
+            patch.notifications = []
+            patch.favorites = []
+            patch.readingLists = []
+            patch.readingProgressByBookId = {}
+            patch.recentlyViewedIds = []
           }
 
           set(patch)

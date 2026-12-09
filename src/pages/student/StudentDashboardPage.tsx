@@ -25,6 +25,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { DashboardSubNav } from '@/components/layout'
 import { Badge, BookCover, Button, Card } from '@/components/ui'
 import { buildContentRecommendations, getBookAvailability } from '@/features/books/catalogUtils'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
 import type { SubjectCategory } from '@/types/library'
@@ -92,6 +93,8 @@ export function StudentDashboardPage() {
   const layout = useLibraryStore((state) => state.layout)
   const students = useLibraryStore((state) => state.students)
   const activeStudentId = useLibraryStore((state) => state.activeStudentId)
+  const authProfile = useAuthStore((state) => state.profile)
+  const authStudentProfile = useAuthStore((state) => state.studentProfile)
   const favorites = useLibraryStore((state) => state.favorites)
   const recentlyViewedIds = useLibraryStore((state) => state.recentlyViewedIds)
   const transactions = useLibraryStore((state) => state.transactions)
@@ -180,10 +183,12 @@ export function StudentDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] px-5 py-4">
         <div>
           <p className="text-xs font-semibold tracking-wider text-brand-teal uppercase">
-            My Dashboard · {activeStudent.department}
+            My Dashboard ·{' '}
+            {authStudentProfile?.department ?? activeStudent?.department ?? 'Academic Library'}
           </p>
           <h1 className="font-display text-2xl font-extrabold text-[var(--is-text)] sm:text-3xl">
-            Welcome back, {activeStudent.name.split(' ')[0]}
+            Welcome back,{' '}
+            {(authProfile?.full_name ?? activeStudent?.name ?? 'Student').split(' ')[0]}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -217,8 +222,11 @@ export function StudentDashboardPage() {
                   Top 10 Personalized Book Picks
                 </h2>
                 <p className="text-xs text-[var(--is-text-muted)]">
-                  Curated for your {activeStudent.interests.slice(0, 3).join(', ')} interests
-                  (Demonstration)
+                  Curated for your{' '}
+                  {(activeStudent?.interests ?? ['Programming', 'Algorithms'])
+                    .slice(0, 3)
+                    .join(', ')}{' '}
+                  interests
                 </p>
               </div>
 

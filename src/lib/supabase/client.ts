@@ -2,10 +2,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { env, isSupabaseConfigured } from '@/config/env'
 import type { Database } from '@/types/database'
 
-let cachedClient: SupabaseClient<Database> | null = null
+const AUTH_STORAGE_KEY = 'intellishelf-auth-token'
+
+declare global {
+  var __intellishelfSupabaseClient: SupabaseClient<Database> | undefined
+}
 
 /**
- * Returns the typed browser Supabase client when VITE_SUPABASE_URL and
+ * Returns the strict singleton browser Supabase client when VITE_SUPABASE_URL and
  * VITE_SUPABASE_PUBLISHABLE_KEY are configured; otherwise returns null so the
  * frontend cleanly notifies the user instead of crashing or leaking secrets.
  */
@@ -13,23 +17,29 @@ export function getSupabaseClient(): SupabaseClient<Database> | null {
   if (!isSupabaseConfigured()) {
     return null
   }
-  if (!cachedClient) {
-    cachedClient = createClient<Database>(env.supabaseUrl, env.supabasePublishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        storageKey: 'intellishelf-auth-token',
-      },
-      realtime: {
-        params: {
-          eventsPerSecond: 10,
+  if (!globalThis.__intellishelfSupabaseClient) {
+    globalThis.__intellishelfSupabaseClient = createClient<Database>(
+      env.supabaseUrl,
+      env.supabasePublishableKey,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storageKey: AUTH_STORAGE_KEY,
+        },
+        realtime: {
+          params: {
+            eventsPerSecond: 10,
+          },
         },
       },
-    })
+    )
   }
-  return cachedClient
+  return globalThis.__intellishelfSupabaseClient
 }
+
+export { AUTH_STORAGE_KEY }
 
 /**
  * Strict getter for service modules executing authenticated database operations.

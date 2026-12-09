@@ -1,18 +1,51 @@
 import { useState } from 'react'
-import { Menu, Shield, UserRound, X } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { LayoutDashboard, LogOut, Menu, Shield, UserRound, X } from 'lucide-react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Container } from '@/components/layout/Container'
 import { BrandMark, Button, ThemeToggle } from '@/components/ui'
+import { env, isSupabaseConfigured } from '@/config/env'
 import { PRIMARY_NAV_ITEMS } from '@/config/navigation'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { cn } from '@/utils/cn'
 
 /**
- * Primary public navigation bar with responsive mobile drawer, theme switcher, and portal access.
+ * Primary public navigation bar with responsive mobile drawer, theme switcher,
+ * session-aware account controls, and optional explicit local demo shortcuts.
  */
 export function Navbar() {
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const demoRole = useLibraryStore((state) => state.demoRole)
+  const clearUserSessionData = useLibraryStore((state) => state.clearUserSessionData)
+
+  const supabaseReady = isSupabaseConfigured()
+  const authSession = useAuthStore((state) => state.session)
+  const authUser = useAuthStore((state) => state.user)
+  const authRole = useAuthStore((state) => state.role)
+  const authProfile = useAuthStore((state) => state.profile)
+  const signOutAuth = useAuthStore((state) => state.signOut)
+
+  const isAuthenticated = Boolean(supabaseReady && authSession && authUser)
+  const showExplicitDemo = !supabaseReady && env.enableLocalDemoMode
+
+  const displayName =
+    authProfile?.full_name ||
+    (typeof authUser?.user_metadata?.full_name === 'string'
+      ? authUser.user_metadata.full_name
+      : '') ||
+    authUser?.email?.split('@')[0] ||
+    'Member'
+  const firstName = displayName.split(' ')[0]
+  const dashboardPath = authRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'
+  const settingsPath = authRole === 'librarian' ? '/admin/settings' : '/student/settings'
+
+  const handlePublicLogout = async () => {
+    setMobileOpen(false)
+    clearUserSessionData()
+    await signOutAuth()
+    navigate('/', { replace: true })
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--is-border)] bg-[var(--is-surface)]/90 backdrop-blur-md">
@@ -57,36 +90,68 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
 
-            <div className="hidden items-center gap-2 sm:flex">
-              <Link
-                to={demoRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'}
-                className="hidden md:inline-flex"
-              >
-                <Button variant="ghost" size="sm">
-                  {demoRole === 'librarian' ? (
-                    <>
-                      <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
-                      <span>Librarian Demo</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
-                      <span>Student Demo</span>
-                    </>
-                  )}
+            {isAuthenticated ? (
+              <div className="hidden items-center gap-2 sm:flex">
+                <Link
+                  to={settingsPath}
+                  aria-label="Authenticated profile"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] transition-colors hover:border-[var(--is-border-strong)]"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
+                    {firstName.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="max-w-24 truncate">{firstName}</span>
+                </Link>
+                <Link to={dashboardPath}>
+                  <Button variant="primary" size="sm">
+                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Dashboard</span>
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handlePublicLogout()}
+                  aria-label="Logout"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Logout</span>
                 </Button>
-              </Link>
-              <Link to="/login">
-                <Button variant="outline" size="sm">
-                  Login
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button variant="primary" size="sm">
-                  Get Started
-                </Button>
-              </Link>
-            </div>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-2 sm:flex">
+                {showExplicitDemo ? (
+                  <Link
+                    to={demoRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'}
+                    className="hidden md:inline-flex"
+                  >
+                    <Button variant="ghost" size="sm">
+                      {demoRole === 'librarian' ? (
+                        <>
+                          <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                          <span>Librarian Demo</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                          <span>Student Demo</span>
+                        </>
+                      )}
+                    </Button>
+                  </Link>
+                ) : null}
+                <Link to="/login">
+                  <Button variant="outline" size="sm">
+                    Login
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button variant="primary" size="sm">
+                    Get Started
+                  </Button>
+                </Link>
+              </div>
+            )}
 
             <button
               type="button"
@@ -130,28 +195,62 @@ export function Navbar() {
                   {item.label}
                 </NavLink>
               ))}
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--is-border)] pt-3">
-                <Link to="/student/dashboard" onClick={() => setMobileOpen(false)}>
-                  <Button variant="secondary" size="sm" className="w-full">
-                    Student Portal
+              {isAuthenticated ? (
+                <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--is-border)] pt-3">
+                  <Link
+                    to={settingsPath}
+                    onClick={() => setMobileOpen(false)}
+                    className="col-span-2 flex items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--is-text)]"
+                  >
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
+                      {firstName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="truncate">{displayName}</span>
+                  </Link>
+                  <Link to={dashboardPath} onClick={() => setMobileOpen(false)}>
+                    <Button variant="primary" size="sm" className="w-full">
+                      <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Dashboard</span>
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => void handlePublicLogout()}
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Logout</span>
                   </Button>
-                </Link>
-                <Link to="/admin/dashboard" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full">
-                    Librarian Portal
-                  </Button>
-                </Link>
-                <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full">
-                    Login
-                  </Button>
-                </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)}>
-                  <Button variant="primary" size="sm" className="w-full">
-                    Get Started
-                  </Button>
-                </Link>
-              </div>
+                </div>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--is-border)] pt-3">
+                  {showExplicitDemo ? (
+                    <>
+                      <Link to="/student/dashboard" onClick={() => setMobileOpen(false)}>
+                        <Button variant="secondary" size="sm" className="w-full">
+                          Student Portal
+                        </Button>
+                      </Link>
+                      <Link to="/admin/dashboard" onClick={() => setMobileOpen(false)}>
+                        <Button variant="outline" size="sm" className="w-full">
+                          Librarian Portal
+                        </Button>
+                      </Link>
+                    </>
+                  ) : null}
+                  <Link to="/login" onClick={() => setMobileOpen(false)}>
+                    <Button variant="outline" size="sm" className="w-full">
+                      Login
+                    </Button>
+                  </Link>
+                  <Link to="/register" onClick={() => setMobileOpen(false)}>
+                    <Button variant="primary" size="sm" className="w-full">
+                      Get Started
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
           </nav>
         ) : null}

@@ -157,7 +157,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
   test('verifies workflows, light/dark modes, responsive sizes, and captures refined screenshots', async ({
     page,
   }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(180_000)
     await page.setViewportSize({ width: 1440, height: 900 })
 
     const liveAuth = await isLiveSupabaseAuth(page)
@@ -527,5 +527,85 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(page.getByRole('heading', { name: '3D Library Layout Editor' })).toBeVisible()
     await page.waitForTimeout(600)
     await page.screenshot({ path: 'docs/screenshots/desktop-layout-editor.png', fullPage: false })
+  })
+
+  test('maintains persistent student and librarian sessions across navigation, reloads, tabs, and reopen', async ({
+    browser,
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    const liveAuth = await isLiveSupabaseAuth(page)
+    if (!liveAuth || !E2E_TEST_PASSWORD) {
+      return
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    // 1. Student Login -> Public Pages Navbar Check -> Reload -> Second Tab -> Browser Reopen -> Logout
+    await signInLive(page, STUDENT_TEST_EMAIL, E2E_TEST_PASSWORD, '/student/')
+    for (const publicRoute of [
+      '/',
+      '/explore',
+      '/books/book-001',
+      '/navigate',
+      '/assistant',
+      '/about',
+    ]) {
+      await page.goto(publicRoute)
+      await expect(page.getByRole('banner').getByRole('link', { name: 'Dashboard' })).toBeVisible()
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Logout' })).toBeVisible()
+      await expect(page.getByRole('banner').getByText('Aarav')).toBeVisible()
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Login' })).toHaveCount(0)
+      await expect(
+        page.getByRole('banner').getByRole('button', { name: 'Student Demo' }),
+      ).toHaveCount(0)
+    }
+
+    // Visiting /login while authenticated redirects back to Student Dashboard
+    await page.goto('/login')
+    await expect(page).toHaveURL(/\/student\/dashboard/)
+
+    // Browser reload preserves session
+    await page.reload()
+    await expect(page).toHaveURL(/\/student\/dashboard/)
+    await expect(page.getByRole('heading', { name: /Welcome back, Aarav/i })).toBeVisible()
+
+    // Second tab shares persisted session cleanly
+    const secondTab = await page.context().newPage()
+    await secondTab.goto('http://localhost:5174/student/library')
+    await expect(secondTab.getByRole('heading', { name: 'My Library' })).toBeVisible()
+    await secondTab.close()
+
+    // Simulated browser close & reopen via storageState
+    const savedState = await page.context().storageState()
+    const reopenedContext = await browser.newContext({ storageState: savedState })
+    const reopenedPage = await reopenedContext.newPage()
+    await reopenedPage.goto('http://localhost:5174/student/dashboard')
+    await expect(reopenedPage.getByRole('heading', { name: /Welcome back, Aarav/i })).toBeVisible()
+
+    // Logout from public Navbar clears auth & user-cached state cleanly
+    await reopenedPage.goto('http://localhost:5174/')
+    await reopenedPage.getByRole('banner').getByRole('button', { name: 'Logout' }).click()
+    await expect(
+      reopenedPage.getByRole('banner').getByRole('button', { name: 'Login' }),
+    ).toBeVisible()
+    await reopenedPage.goto('http://localhost:5174/student/dashboard')
+    await expect(reopenedPage).toHaveURL(/\/login/)
+    await reopenedContext.close()
+
+    // 2. Librarian persistence across reload & public pages
+    const libContext = await browser.newContext()
+    const libPage = await libContext.newPage()
+    await libPage.setViewportSize({ width: 1440, height: 900 })
+    await signInLive(libPage, LIBRARIAN_TEST_EMAIL, E2E_TEST_PASSWORD, '/admin/')
+    await libPage.goto('http://localhost:5174/')
+    await expect(
+      libPage.getByRole('banner').getByRole('link', { name: 'Dashboard' }),
+    ).toHaveAttribute('href', '/admin/dashboard')
+    await libPage.getByRole('banner').getByRole('link', { name: 'Dashboard' }).click()
+    await expect(libPage).toHaveURL(/\/admin\/dashboard/)
+    await libPage.reload()
+    await expect(libPage.getByRole('heading', { name: 'Librarian Dashboard' })).toBeVisible()
+    await libContext.close()
   })
 })

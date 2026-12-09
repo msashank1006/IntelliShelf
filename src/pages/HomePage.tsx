@@ -17,10 +17,12 @@ import { motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container } from '@/components/layout'
 import { Badge, Button, Card, ErrorBoundary, Skeleton } from '@/components/ui'
+import { env, isSupabaseConfigured } from '@/config/env'
 import { ALL_SUBJECTS } from '@/data/books'
 import { BookCard } from '@/features/books/BookCard'
 import { FloorMiniMap } from '@/features/books/FloorMiniMap'
 import { filterAndSortBooks } from '@/features/books/catalogUtils'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { cn } from '@/utils/cn'
 
@@ -90,6 +92,12 @@ export function HomePage() {
   const copies = useLibraryStore((state) => state.copies)
   const layout = useLibraryStore((state) => state.layout)
   const recordSearch = useLibraryStore((state) => state.recordSearch)
+  const authSession = useAuthStore((state) => state.session)
+  const authUser = useAuthStore((state) => state.user)
+  const authRole = useAuthStore((state) => state.role)
+  const supabaseReady = isSupabaseConfigured()
+  const isAuthenticated = Boolean(supabaseReady && authSession && authUser)
+  const showExplicitDemo = !supabaseReady && env.enableLocalDemoMode
 
   const [heroQuery, setHeroQuery] = useState('')
   const [previewFloorId, setPreviewFloorId] = useState('floor-1')
@@ -574,20 +582,58 @@ export function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link to="/student/dashboard">
-                <Button variant="primary" size="lg">
-                  Student Portal Demo
-                </Button>
-              </Link>
-              <Link to="/admin/dashboard">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-slate-600 bg-slate-800/70 text-white hover:bg-slate-800"
-                >
-                  Librarian Portal Demo
-                </Button>
-              </Link>
+              {isAuthenticated ? (
+                <>
+                  <Link to={authRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'}>
+                    <Button variant="primary" size="lg">
+                      Open My Dashboard
+                    </Button>
+                  </Link>
+                  <Link to="/explore">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="border-slate-600 bg-slate-800/70 text-white hover:bg-slate-800"
+                    >
+                      Explore Catalog
+                    </Button>
+                  </Link>
+                </>
+              ) : showExplicitDemo ? (
+                <>
+                  <Link to="/student/dashboard">
+                    <Button variant="primary" size="lg">
+                      Student Portal Demo
+                    </Button>
+                  </Link>
+                  <Link to="/admin/dashboard">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="border-slate-600 bg-slate-800/70 text-white hover:bg-slate-800"
+                    >
+                      Librarian Portal Demo
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/login">
+                    <Button variant="primary" size="lg">
+                      Sign In to IntelliShelf
+                    </Button>
+                  </Link>
+                  <Link to="/register">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="border-slate-600 bg-slate-800/70 text-white hover:bg-slate-800"
+                    >
+                      Create Student Account
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </Container>

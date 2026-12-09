@@ -383,7 +383,7 @@ export function DiscoverCollectionsPage() {
         id: 'handpicked',
         title: 'Handpicked for You',
         eyebrow: 'Personalized Selection · Demonstration',
-        subtitle: `Tailored to your ${activeStudent.interests.slice(0, 3).join(', ')} profile and saved titles.`,
+        subtitle: `Tailored to your ${(activeStudent?.interests ?? ['Programming', 'Algorithms']).slice(0, 3).join(', ')} profile and saved titles.`,
         accentHex: '#D95F43',
         bannerTintClass:
           'border-[#F0D6CE] bg-[#FDF1ED] dark:border-rose-900/40 dark:bg-rose-950/20',

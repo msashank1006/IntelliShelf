@@ -209,13 +209,16 @@ export function buildContentRecommendations(params: {
     let score = 0
     const reasons: string[] = []
 
-    if (student.interests.includes(book.subject)) {
+    const interests = student?.interests ?? []
+    const preferredDifficulty = student?.preferredDifficulty ?? 'Intermediate'
+
+    if (interests.includes(book.subject)) {
       score += 35
       reasons.push(`Matches your interest in ${book.subject}`)
     }
-    if (book.difficulty === student.preferredDifficulty) {
+    if (book.difficulty === preferredDifficulty) {
       score += 20
-      reasons.push(`Fits your ${student.preferredDifficulty.toLowerCase()} reading preference`)
+      reasons.push(`Fits your ${preferredDifficulty.toLowerCase()} reading preference`)
     }
     if (favoriteSubjects.has(book.subject) && !favoriteIds.includes(book.id)) {
       score += 18

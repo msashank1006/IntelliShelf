@@ -35,7 +35,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return null
   }
 
-  if (!initialized || loading) {
+  // Wait for Supabase session restoration before allowing redirects
+  if (!initialized || (loading && !session)) {
     return (
       <Container size="xl" className="space-y-4 py-12">
         <Skeleton className="h-10 w-72" />

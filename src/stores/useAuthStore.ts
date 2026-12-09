@@ -1,7 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { isSupabaseConfigured } from '@/config/env'
-import { getSupabaseClient } from '@/lib/supabase/client'
+import { AUTH_STORAGE_KEY, getSupabaseClient } from '@/lib/supabase/client'
 import type { AppRole, BookDifficultyDb, Database } from '@/types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
@@ -44,6 +44,8 @@ interface AuthState {
 }
 
 let listenerRegistered = false
+let storageListenerRegistered = false
+let initPromise: Promise<void> | null = null
 let inFlightToken: string | null = null
 let inFlightRolePromise: Promise<AppRole | null> | null = null
 
@@ -79,8 +81,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return inFlightRolePromise
     }
 
+    // Avoid flashing loading skeletons during background token refreshes when already signed in
+    const hadActiveUser = Boolean(get().session && get().user?.id === session.user.id)
+
     const work = (async (): Promise<AppRole | null> => {
-      set({ loading: true, signingOut: false, error: null })
+      if (!hadActiveUser) {
+        set({ loading: true, signingOut: false, error: null })
+      } else {
+        set({ signingOut: false, error: null })
+      }
       try {
         void supabase.realtime.setAuth(session.access_token).catch(() => undefined)
         const uid = session.user.id
@@ -102,13 +111,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           }
         }
 
-        const resolvedRole: AppRole = roleData?.role ?? 'student'
+        const resolvedRole: AppRole = roleData?.role ?? get().role ?? 'student'
         set({
           session,
           user: session.user,
           role: resolvedRole,
-          profile: (profileRow as ProfileRow | null) ?? null,
-          studentProfile: (studentRow as StudentProfileRow | null) ?? null,
+          profile: (profileRow as ProfileRow | null) ?? get().profile ?? null,
+          studentProfile: (studentRow as StudentProfileRow | null) ?? get().studentProfile ?? null,
           loading: false,
           initialized: true,
           signingOut: false,
@@ -140,21 +149,63 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ initialized: true, loading: false })
       return
     }
+    if (initPromise) return initPromise
 
-    if (!listenerRegistered) {
-      listenerRegistered = true
-      supabase.auth.onAuthStateChange((_event, nextSession) => {
-        void get().refreshIdentity(nextSession)
-      })
-    }
+    initPromise = (async () => {
+      if (!listenerRegistered) {
+        listenerRegistered = true
+        supabase.auth.onAuthStateChange((event, nextSession) => {
+          if (event === 'SIGNED_OUT' || !nextSession) {
+            void get().refreshIdentity(null)
+            return
+          }
+          // Skip redundant re-hydration if this exact access token is already hydrated
+          const curr = get()
+          if (
+            curr.session?.access_token === nextSession.access_token &&
+            curr.user?.id === nextSession.user.id &&
+            curr.initialized
+          ) {
+            set({ session: nextSession, user: nextSession.user })
+            return
+          }
+          void get().refreshIdentity(nextSession)
+        })
+      }
 
-    set({ loading: true })
-    const { data, error } = await supabase.auth.getSession()
-    if (error) {
-      set({ error: error.message, loading: false, initialized: true })
-      return
+      if (!storageListenerRegistered && typeof window !== 'undefined') {
+        storageListenerRegistered = true
+        window.addEventListener('storage', (event) => {
+          if (event.key !== AUTH_STORAGE_KEY) return
+          void supabase.auth.getSession().then(({ data }) => {
+            void get().refreshIdentity(data.session)
+          })
+        })
+      }
+
+      set({ loading: true })
+      const { data, error } = await supabase.auth.getSession()
+      if (error) {
+        set({
+          session: null,
+          user: null,
+          role: null,
+          profile: null,
+          studentProfile: null,
+          error: error.message,
+          loading: false,
+          initialized: true,
+        })
+        return
+      }
+      await get().refreshIdentity(data.session)
+    })()
+
+    try {
+      await initPromise
+    } finally {
+      initPromise = null
     }
-    await get().refreshIdentity(data.session)
   },
 
   signInWithPassword: async ({ email, password }) => {

@@ -88,6 +88,7 @@ export function PortalLayout({
   const markNotificationRead = useLibraryStore((state) => state.markNotificationRead)
   const markAllNotificationsRead = useLibraryStore((state) => state.markAllNotificationsRead)
   const setDemoRole = useLibraryStore((state) => state.setDemoRole)
+  const clearUserSessionData = useLibraryStore((state) => state.clearUserSessionData)
   const backendSyncStatus = useLibraryStore((state) => state.backendSyncStatus)
   const authProfile = useAuthStore((state) => state.profile)
   const authStudentProfile = useAuthStore((state) => state.studentProfile)
@@ -99,13 +100,13 @@ export function PortalLayout({
     supabaseReady && authProfile
       ? authProfile.full_name
       : portalKind === 'student'
-        ? activeStudent.name
+        ? (activeStudent?.name ?? 'Student Member')
         : 'Librarian Demo'
   const displayCode =
     supabaseReady && authStudentProfile
       ? authStudentProfile.student_code
       : portalKind === 'student'
-        ? activeStudent.studentCode
+        ? (activeStudent?.studentCode ?? 'Student')
         : 'Staff Portal'
   const myNotifications = notifications.filter((n) => n.studentId === activeStudentId)
   const unreadCount = myNotifications.filter((n) => !n.read).length
@@ -145,7 +146,7 @@ export function PortalLayout({
   const handleLogout = async (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     setProfileMenuOpen(false)
-    setDemoRole('guest')
+    clearUserSessionData()
     navigate('/', { replace: true })
     await signOutAuth()
   }
@@ -314,7 +315,9 @@ export function PortalLayout({
           <Link
             to={settingsRoute}
             title={
-              portalKind === 'student' ? `${activeStudent.name} · Profile` : 'Librarian Profile'
+              portalKind === 'student'
+                ? `${activeStudent?.name ?? displayName} · Profile`
+                : 'Librarian Profile'
             }
             className={cn(
               'flex items-center gap-2.5 rounded-xl bg-[var(--is-surface-muted)] p-2 transition-colors hover:bg-[var(--is-surface-soft)]',
@@ -534,7 +537,9 @@ export function PortalLayout({
                     </p>
                     <p className="truncate text-[11px] text-[var(--is-text-muted)]">
                       {portalKind === 'student'
-                        ? (authStudentProfile?.department ?? activeStudent.department)
+                        ? (authStudentProfile?.department ??
+                          activeStudent?.department ??
+                          'Student Portal')
                         : 'Administration Mode'}
                     </p>
                   </div>

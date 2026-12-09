@@ -19,11 +19,17 @@ export function StudentSettingsPage() {
   const pushToast = useToastStore((state) => state.push)
 
   const student = students.find((s) => s.id === activeStudentId) ?? students[0]
-  const [name, setName] = useState(student.name)
-  const [department, setDepartment] = useState(student.department)
-  const [academicYear, setAcademicYear] = useState(student.academicYear)
-  const [difficulty, setDifficulty] = useState<BookDifficulty>(student.preferredDifficulty)
-  const [interests, setInterests] = useState<SubjectCategory[]>(student.interests)
+  const [name, setName] = useState(student?.name ?? 'Student Member')
+  const [department, setDepartment] = useState(
+    student?.department ?? 'Computer Science & Engineering',
+  )
+  const [academicYear, setAcademicYear] = useState(student?.academicYear ?? '2nd Year')
+  const [difficulty, setDifficulty] = useState<BookDifficulty>(
+    student?.preferredDifficulty ?? 'Intermediate',
+  )
+  const [interests, setInterests] = useState<SubjectCategory[]>(
+    student?.interests ?? ['Programming', 'Algorithms'],
+  )
   const [resetOpen, setResetOpen] = useState(false)
 
   const toggleInterest = (subject: SubjectCategory) => {
@@ -33,6 +39,7 @@ export function StudentSettingsPage() {
   }
 
   const handleSave = () => {
+    if (!student) return
     updateStudentProfile(student.id, {
       name: name.trim() || student.name,
       department,
