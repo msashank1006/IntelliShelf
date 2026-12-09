@@ -109,6 +109,11 @@
     "isbn": "9780929306407",
     "source": "openlibrary-id"
   },
+  "book-023": {
+    "coverUrl": "https://books.google.com/books/content?vid=isbn:9781927356388&printsec=frontcover&img=1&zoom=1",
+    "isbn": "9781927356388",
+    "source": "google-books-isbn"
+  },
   "book-024": {
     "coverUrl": "https://covers.openlibrary.org/b/id/8613983-M.jpg?default=false",
     "isbn": "9780511800191",
@@ -125,8 +130,8 @@
     "source": "openlibrary-id"
   },
   "book-027": {
-    "coverUrl": "https://covers.openlibrary.org/b/id/8616397-M.jpg?default=false",
-    "isbn": "9780273752332",
+    "coverUrl": "https://covers.openlibrary.org/b/id/10617856-M.jpg?default=false",
+    "isbn": "9781292023946",
     "source": "openlibrary-id"
   },
   "book-028": {
@@ -162,6 +167,11 @@
   "book-034": {
     "coverUrl": "https://covers.openlibrary.org/b/id/410921-M.jpg?default=false",
     "isbn": "9780768696790",
+    "source": "openlibrary-id"
+  },
+  "book-035": {
+    "coverUrl": "https://covers.openlibrary.org/b/id/6463752-M.jpg?default=false",
+    "isbn": "9781593272203",
     "source": "openlibrary-id"
   },
   "book-036": {
@@ -209,6 +219,11 @@
     "isbn": "9780130384881",
     "source": "openlibrary-id"
   },
+  "book-045": {
+    "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/a1/f3/f0/a1f3f09d-2409-c060-2631-d92a842b1fc7/9780132808187_marketingimage.jpg/400x400bb.jpg",
+    "isbn": "9780132808187",
+    "source": "apple-books"
+  },
   "book-046": {
     "coverUrl": "https://covers.openlibrary.org/b/id/1084050-M.jpg?default=false",
     "isbn": "9780072322040",
@@ -223,6 +238,11 @@
     "coverUrl": "https://covers.openlibrary.org/b/id/1312536-M.jpg?default=false",
     "isbn": "9780596101510",
     "source": "openlibrary-id"
+  },
+  "book-049": {
+    "coverUrl": "https://covers.openlibrary.org/b/isbn/9780134610993-M.jpg?default=false",
+    "isbn": "9780134610993",
+    "source": "openlibrary-isbn"
   },
   "book-050": {
     "coverUrl": "https://covers.openlibrary.org/b/id/12475215-M.jpg?default=false",
@@ -292,6 +312,11 @@
   "book-064": {
     "coverUrl": "https://covers.openlibrary.org/b/id/4970809-M.jpg?default=false",
     "isbn": "9780470313114",
+    "source": "openlibrary-id"
+  },
+  "book-065": {
+    "coverUrl": "https://covers.openlibrary.org/b/id/1984286-M.jpg?default=false",
+    "isbn": "9781593270070",
     "source": "openlibrary-id"
   },
   "book-066": {
@@ -384,6 +409,11 @@
     "isbn": "9781449372637",
     "source": "openlibrary-id"
   },
+  "book-084": {
+    "coverUrl": "https://is1-ssl.mzstatic.com/image/thumb/Publication116/v4/7a/95/2f/7a952f5b-a98c-a562-5678-95f6e9b5b8ff/9781098138677.jpg/400x400bb.jpg",
+    "isbn": "9781098138677",
+    "source": "apple-books"
+  },
   "book-085": {
     "coverUrl": "https://covers.openlibrary.org/b/id/8799497-M.jpg?default=false",
     "isbn": "9781638356851",
@@ -407,6 +437,11 @@
   "book-089": {
     "coverUrl": "https://covers.openlibrary.org/b/id/9378755-M.jpg?default=false",
     "isbn": "9781292025520",
+    "source": "openlibrary-id"
+  },
+  "book-090": {
+    "coverUrl": "https://covers.openlibrary.org/b/id/12401603-M.jpg?default=false",
+    "isbn": "9780133489903",
     "source": "openlibrary-id"
   },
   "book-091": {
@@ -447,6 +482,11 @@
   "book-098": {
     "coverUrl": "https://covers.openlibrary.org/b/id/7988607-M.jpg?default=false",
     "isbn": "9781455586660",
+    "source": "openlibrary-id"
+  },
+  "book-099": {
+    "coverUrl": "https://covers.openlibrary.org/b/id/10007224-M.jpg?default=false",
+    "isbn": "9780465072996",
     "source": "openlibrary-id"
   },
   "book-100": {

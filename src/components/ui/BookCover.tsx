@@ -59,7 +59,8 @@ export function BookCover({
   size = 'md',
   className,
 }: BookCoverProps) {
-  const [imageFailed, setImageFailed] = useState(false)
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
+  const imageFailed = Boolean(coverUrl && failedCoverUrl === coverUrl)
   const compact = size === 'xs' || size === 'sm'
   const activeMotif = getMotifByTitle(title, motif)
 
@@ -73,11 +74,12 @@ export function BookCover({
         )}
       >
         <img
+          key={coverUrl}
           src={coverUrl}
           alt={`${title} book cover`}
           loading="lazy"
           decoding="async"
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedCoverUrl(coverUrl)}
           className="h-full w-full object-cover"
         />
         <div className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-black/25" />

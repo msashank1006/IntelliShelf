@@ -907,8 +907,8 @@ export const useLibraryStore = create<LibraryStore>()(
       },
     }),
     {
-      name: 'intellishelf-demo-state-v2',
-      version: 2,
+      name: 'intellishelf-demo-state-v3',
+      version: 3,
     },
   ),
 )
