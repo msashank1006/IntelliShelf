@@ -1,19 +1,21 @@
 import { useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, Shield, UserRound, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { Container } from '@/components/layout/Container'
-import { Badge, BrandMark, ThemeToggle } from '@/components/ui'
+import { BrandMark, Button, ThemeToggle } from '@/components/ui'
 import { PRIMARY_NAV_ITEMS } from '@/config/navigation'
+import { useLibraryStore } from '@/stores/useLibraryStore'
 import { cn } from '@/utils/cn'
 
 /**
- * Sticky application navigation bar with responsive mobile drawer and theme selector.
+ * Primary public navigation bar with responsive mobile drawer, theme switcher, and portal access.
  */
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const demoRole = useLibraryStore((state) => state.demoRole)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--is-border)] bg-[var(--is-surface)]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--is-border)] bg-[var(--is-surface)]/90 backdrop-blur-md">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-blue focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -21,7 +23,7 @@ export function Navbar() {
         Skip to content
       </a>
 
-      <Container>
+      <Container size="xl">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link
             to="/"
@@ -40,24 +42,52 @@ export function Navbar() {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                    'inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150',
                     isActive
                       ? 'bg-[var(--is-surface-muted)] text-[var(--is-text)]'
                       : 'text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)]/60 hover:text-[var(--is-text)]',
                   )
                 }
               >
-                <span>{item.label}</span>
-                {item.badge ? <Badge variant="neutral">{item.badge}</Badge> : null}
+                {item.label}
               </NavLink>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <Badge variant="teal" className="hidden sm:inline-flex">
-              Phase 1 · Foundation
-            </Badge>
+          <div className="flex items-center gap-2">
             <ThemeToggle />
+
+            <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                to={demoRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard'}
+                className="hidden md:inline-flex"
+              >
+                <Button variant="ghost" size="sm">
+                  {demoRole === 'librarian' ? (
+                    <>
+                      <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                      <span>Librarian Demo</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                      <span>Student Demo</span>
+                    </>
+                  )}
+                </Button>
+              </Link>
+              <Link to="/login">
+                <Button variant="outline" size="sm">
+                  Login
+                </Button>
+              </Link>
+              <Link to="/register">
+                <Button variant="primary" size="sm">
+                  Get Started
+                </Button>
+              </Link>
+            </div>
+
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -90,17 +120,38 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                      'rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                       isActive
                         ? 'bg-[var(--is-surface-muted)] text-[var(--is-text)]'
                         : 'text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)]/60 hover:text-[var(--is-text)]',
                     )
                   }
                 >
-                  <span>{item.label}</span>
-                  {item.badge ? <Badge variant="neutral">{item.badge}</Badge> : null}
+                  {item.label}
                 </NavLink>
               ))}
+              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--is-border)] pt-3">
+                <Link to="/student/dashboard" onClick={() => setMobileOpen(false)}>
+                  <Button variant="secondary" size="sm" className="w-full">
+                    Student Portal
+                  </Button>
+                </Link>
+                <Link to="/admin/dashboard" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full">
+                    Librarian Portal
+                  </Button>
+                </Link>
+                <Link to="/login" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full">
+                    Login
+                  </Button>
+                </Link>
+                <Link to="/register" onClick={() => setMobileOpen(false)}>
+                  <Button variant="primary" size="sm" className="w-full">
+                    Get Started
+                  </Button>
+                </Link>
+              </div>
             </div>
           </nav>
         ) : null}
