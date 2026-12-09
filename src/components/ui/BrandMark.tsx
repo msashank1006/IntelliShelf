@@ -3,6 +3,7 @@ import { cn } from '@/utils/cn'
 
 export interface BrandMarkProps {
   variant?: 'full' | 'compact'
+  tone?: 'auto' | 'dark' | 'light'
   showTagline?: boolean
   className?: string
 }
@@ -10,13 +11,19 @@ export interface BrandMarkProps {
 /**
  * Renders the provisional IntelliShelf full or compact brand asset from public/brand.
  */
-export function BrandMark({ variant = 'full', showTagline = false, className }: BrandMarkProps) {
+export function BrandMark({
+  variant = 'full',
+  tone = 'auto',
+  showTagline = false,
+  className,
+}: BrandMarkProps) {
   const { resolvedTheme } = useTheme()
+  const effectiveTheme = tone === 'auto' ? resolvedTheme : tone
 
   const src =
     variant === 'compact'
       ? '/brand/logo-compact.svg'
-      : resolvedTheme === 'dark'
+      : effectiveTheme === 'dark'
         ? '/brand/logo-dark.svg'
         : '/brand/logo-light.svg'
 

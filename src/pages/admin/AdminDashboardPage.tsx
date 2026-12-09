@@ -170,7 +170,7 @@ export function AdminDashboardPage() {
                 <Tooltip />
                 <Bar
                   dataKey="titles"
-                  fill="#2563EB"
+                  fill="#14B8A6"
                   radius={[6, 6, 0, 0]}
                   isAnimationActive={false}
                 />

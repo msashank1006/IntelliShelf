@@ -179,10 +179,10 @@ export function StudentDashboardPage() {
       {/* Contextual Dashboard Sub-Navigation (Overview / Continue Reading / Discover Collections) */}
       <DashboardSubNav />
 
-      {/* Personalized Welcome Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] px-5 py-4">
+      {/* Personalized Welcome Header — Oxford Blue & Warm Ivory Surface */}
+      <div className="oxford-ambient flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] px-5 py-4 shadow-[var(--is-shadow-sm)]">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-brand-teal uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
             My Dashboard ·{' '}
             {authStudentProfile?.department ?? activeStudent?.department ?? 'Academic Library'}
           </p>

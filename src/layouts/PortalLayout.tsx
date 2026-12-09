@@ -159,21 +159,21 @@ export function PortalLayout({
       <aside
         aria-label={`${portalTitle} navigation`}
         className={cn(
-          'hidden shrink-0 flex-col justify-between border-r border-[var(--is-border)] bg-[var(--is-surface)] transition-[width] duration-200 lg:flex',
+          'hidden shrink-0 flex-col justify-between border-r border-[#2B405A] bg-[#182B49] text-[#F0EDE5] transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[74px]' : 'w-60',
         )}
       >
         <div>
-          <div className="flex h-16 items-center justify-between border-b border-[var(--is-border)] px-3.5">
+          <div className="flex h-16 items-center justify-between border-b border-[#2B405A] px-3.5">
             <Link to="/" className="overflow-hidden" aria-label="IntelliShelf Home">
-              <BrandMark variant={collapsed ? 'compact' : 'full'} />
+              <BrandMark variant={collapsed ? 'compact' : 'full'} tone="dark" />
             </Link>
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="cursor-pointer rounded-lg p-1.5 text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]"
+              className="cursor-pointer rounded-lg p-1.5 text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -209,8 +209,8 @@ export function PortalLayout({
                         return cn(
                           'group relative flex flex-1 items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                           active
-                            ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
-                            : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                            ? 'bg-[#14B8A6]/18 text-[#2DD4BF]'
+                            : 'text-[#D5D0C5] hover:bg-white/10 hover:text-[#F0EDE5]',
                           collapsed && 'justify-center px-2',
                           hasChildren && !collapsed && 'pr-9',
                         )
@@ -223,7 +223,7 @@ export function PortalLayout({
                             {active ? (
                               <span
                                 aria-hidden="true"
-                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-brand-blue dark:bg-brand-cyan"
+                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#14B8A6]"
                               />
                             ) : null}
                             <span className="flex items-center gap-3">
@@ -246,7 +246,7 @@ export function PortalLayout({
                         }
                         aria-expanded={isExpanded}
                         aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${item.label} sub-navigation`}
-                        className="absolute right-2 cursor-pointer rounded-md p-1 text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]"
+                        className="absolute right-2 cursor-pointer rounded-md p-1 text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]"
                       >
                         <ChevronDown
                           className={cn(
@@ -263,7 +263,7 @@ export function PortalLayout({
                     <div
                       role="region"
                       aria-label={`${item.label} sub-navigation`}
-                      className="ml-4 space-y-0.5 border-l border-[var(--is-border)] pl-3"
+                      className="ml-4 space-y-0.5 border-l border-[#2B405A] pl-3"
                     >
                       {item.children!.map((child) => (
                         <NavLink
@@ -274,8 +274,8 @@ export function PortalLayout({
                             cn(
                               'block rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                               isActive
-                                ? 'bg-brand-blue/10 font-semibold text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
-                                : 'text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                                ? 'bg-[#14B8A6]/18 font-semibold text-[#2DD4BF]'
+                                : 'text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]',
                             )
                           }
                         >
@@ -291,7 +291,7 @@ export function PortalLayout({
         </div>
 
         {/* Bottom Sidebar: Settings, Profile Avatar & Logout */}
-        <div className="space-y-1.5 border-t border-[var(--is-border)] p-2.5">
+        <div className="space-y-1.5 border-t border-[#2B405A] p-2.5">
           {bottomNavItem ? (
             <NavLink
               to={bottomNavItem.to}
@@ -301,8 +301,8 @@ export function PortalLayout({
                 cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
-                    : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                    ? 'bg-[#14B8A6]/18 text-[#2DD4BF]'
+                    : 'text-[#D5D0C5] hover:bg-white/10 hover:text-[#F0EDE5]',
                   collapsed && 'justify-center px-2',
                 )
               }
@@ -320,19 +320,17 @@ export function PortalLayout({
                 : 'Librarian Profile'
             }
             className={cn(
-              'flex items-center gap-2.5 rounded-xl bg-[var(--is-surface-muted)] p-2 transition-colors hover:bg-[var(--is-surface-soft)]',
+              'flex items-center gap-2.5 rounded-xl bg-white/8 p-2 transition-colors hover:bg-white/14',
               collapsed && 'justify-center',
             )}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-blue text-xs font-bold text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#14B8A6] text-xs font-bold text-[#0B1424]">
               {displayName.slice(0, 1)}
             </span>
             {!collapsed ? (
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[var(--is-text)]">
-                  {displayName}
-                </p>
-                <p className="truncate text-[10px] text-[var(--is-text-muted)]">{displayCode}</p>
+                <p className="truncate text-xs font-semibold text-[#F0EDE5]">{displayName}</p>
+                <p className="truncate text-[10px] text-[#98A9C0]">{displayCode}</p>
               </div>
             ) : null}
           </Link>
@@ -343,7 +341,7 @@ export function PortalLayout({
             aria-label="Logout"
             onClick={(e) => void handleLogout(e)}
             className={cn(
-              'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-brand-error',
+              'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#98A9C0] hover:bg-white/10 hover:text-rose-300',
               collapsed && 'justify-center px-2',
             )}
           >
@@ -397,7 +395,7 @@ export function PortalLayout({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search books, authors, ISBN, or subjects..."
                 aria-label="Global portal book search"
-                className="h-9 w-full rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] pr-3 pl-9 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
+                className="h-9 w-full rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] pr-3 pl-9 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-[#14B8A6] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
               />
             </div>
           </form>

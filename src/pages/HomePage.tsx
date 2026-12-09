@@ -127,8 +127,8 @@ export function HomePage() {
 
   return (
     <div className="space-y-20 pb-16">
-      {/* Hero Section */}
-      <section className="border-b border-[var(--is-border)] bg-[var(--is-surface)] pt-10 pb-14 sm:pt-14 sm:pb-16">
+      {/* Hero Section — Oxford Navy & Electric Teal Ambient Backdrop */}
+      <section className="oxford-ambient border-b border-[var(--is-border)] bg-[var(--is-surface)] pt-10 pb-14 sm:pt-14 sm:pb-16">
         <Container size="xl">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <motion.div
@@ -141,7 +141,7 @@ export function HomePage() {
 
               <h1 className="font-display text-4xl leading-[1.1] font-extrabold tracking-tight text-[var(--is-text)] sm:text-5xl">
                 Find Smarter. Navigate Faster.{' '}
-                <span className="text-brand-blue dark:text-brand-cyan">Learn Better.</span>
+                <span className="text-[#0F766E] dark:text-[#2DD4BF]">Learn Better.</span>
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-[var(--is-text-muted)] sm:text-lg">

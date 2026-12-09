@@ -539,7 +539,7 @@ export function AssistantPage() {
                     <div
                       className={`max-w-2xl space-y-3 rounded-2xl px-4 py-3 text-sm ${
                         isUser
-                          ? 'bg-brand-blue text-white'
+                          ? 'bg-[#182B49] text-[#F0EDE5] dark:bg-[#14B8A6] dark:text-[#0B1424]'
                           : 'border border-[var(--is-border)] bg-[var(--is-surface-muted)] text-[var(--is-text)]'
                       }`}
                     >
@@ -665,7 +665,9 @@ export function AssistantPage() {
 
                       <div
                         className={`flex flex-wrap items-center justify-between gap-2 text-[10px] ${
-                          isUser ? 'text-blue-100' : 'text-[var(--is-text-muted)]'
+                          isUser
+                            ? 'text-[#F0EDE5]/80 dark:text-[#0B1424]/75'
+                            : 'text-[var(--is-text-muted)]'
                         }`}
                       >
                         <span>
@@ -719,7 +721,7 @@ export function AssistantPage() {
                     </div>
 
                     {isUser ? (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-blue/15 text-brand-blue">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#182B49]/12 text-[#182B49] dark:bg-[#14B8A6]/20 dark:text-[#2DD4BF]">
                         <UserRound className="h-4 w-4" aria-hidden="true" />
                       </span>
                     ) : null}
@@ -769,7 +771,7 @@ export function AssistantPage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about books, subjects, availability, shelves, loans, or Telugu-English queries..."
                 aria-label="Assistant message input"
-                className="h-11 flex-1 rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] px-4 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
+                className="h-11 flex-1 rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] px-4 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-[#14B8A6] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
               />
               <Button type="submit" variant="primary" size="lg" disabled={isLoading}>
                 <Send className="h-4 w-4" aria-hidden="true" />

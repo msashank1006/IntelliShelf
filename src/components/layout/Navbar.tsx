@@ -97,7 +97,7 @@ export function Navbar() {
                   aria-label="Authenticated profile"
                   className="inline-flex items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] transition-colors hover:border-[var(--is-border-strong)]"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#182B49] text-[11px] font-bold text-[#F0EDE5] dark:bg-[#14B8A6] dark:text-[#0B1424]">
                     {firstName.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="max-w-24 truncate">{firstName}</span>
