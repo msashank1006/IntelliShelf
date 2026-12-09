@@ -4,6 +4,7 @@ import {
   BookOpen,
   Bot,
   CheckCheck,
+  ChevronDown,
   Compass,
   LayoutDashboard,
   Library,
@@ -19,16 +20,23 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Badge, BrandMark, Button, ThemeToggle } from '@/components/ui'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { cn } from '@/utils/cn'
+
+export interface PortalChildNavItem {
+  label: string
+  to: string
+  end?: boolean
+}
 
 export interface PortalNavItem {
   label: string
   to: string
   icon: ElementType
   badgeCount?: number
+  children?: PortalChildNavItem[]
 }
 
 export interface PortalLayoutProps {
@@ -51,7 +59,11 @@ export function PortalLayout({
   defaultCollapsed = false,
 }: PortalLayoutProps) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({
+    '/student/dashboard': true,
+  })
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -139,40 +151,105 @@ export function PortalLayout({
           <nav aria-label="Primary sidebar links" className="space-y-1 p-2.5">
             {navItems.map((item) => {
               const Icon = item.icon
+              const hasChildren = Boolean(item.children && item.children.length > 0)
+              const childActive = hasChildren
+                ? item.children!.some((child) =>
+                    child.end
+                      ? location.pathname === child.to
+                      : location.pathname.startsWith(child.to),
+                  )
+                : false
+              const isExpanded = expandedParents[item.to] ?? childActive
+
               return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  title={collapsed ? item.label : undefined}
-                  aria-label={item.label}
-                  className={({ isActive }) =>
-                    cn(
-                      'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
-                        : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
-                      collapsed && 'justify-center px-2',
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive ? (
-                        <span
+                <div key={item.to} className="space-y-1">
+                  <div className="group/item relative flex items-center">
+                    <NavLink
+                      to={item.to}
+                      end={hasChildren}
+                      title={collapsed ? item.label : undefined}
+                      aria-label={item.label}
+                      className={({ isActive }) => {
+                        const active = isActive || childActive
+                        return cn(
+                          'group relative flex flex-1 items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                          active
+                            ? 'bg-brand-blue/10 text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
+                            : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                          collapsed && 'justify-center px-2',
+                          hasChildren && !collapsed && 'pr-9',
+                        )
+                      }}
+                    >
+                      {({ isActive }) => {
+                        const active = isActive || childActive
+                        return (
+                          <>
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-brand-blue dark:bg-brand-cyan"
+                              />
+                            ) : null}
+                            <span className="flex items-center gap-3">
+                              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              {!collapsed ? <span>{item.label}</span> : null}
+                            </span>
+                            {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
+                              <Badge variant="blue">{item.badgeCount}</Badge>
+                            ) : null}
+                          </>
+                        )
+                      }}
+                    </NavLink>
+
+                    {hasChildren && !collapsed ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedParents((prev) => ({ ...prev, [item.to]: !isExpanded }))
+                        }
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${item.label} sub-navigation`}
+                        className="absolute right-2 cursor-pointer rounded-md p-1 text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]"
+                      >
+                        <ChevronDown
+                          className={cn(
+                            'h-3.5 w-3.5 transition-transform duration-150',
+                            isExpanded && 'rotate-180',
+                          )}
                           aria-hidden="true"
-                          className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-brand-blue dark:bg-brand-cyan"
                         />
-                      ) : null}
-                      <span className="flex items-center gap-3">
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        {!collapsed ? <span>{item.label}</span> : null}
-                      </span>
-                      {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
-                        <Badge variant="blue">{item.badgeCount}</Badge>
-                      ) : null}
-                    </>
-                  )}
-                </NavLink>
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {hasChildren && !collapsed && isExpanded ? (
+                    <div
+                      role="region"
+                      aria-label={`${item.label} sub-navigation`}
+                      className="ml-4 space-y-0.5 border-l border-[var(--is-border)] pl-3"
+                    >
+                      {item.children!.map((child) => (
+                        <NavLink
+                          key={child.to}
+                          to={child.to}
+                          end={child.end}
+                          className={({ isActive }) =>
+                            cn(
+                              'block rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
+                              isActive
+                                ? 'bg-brand-blue/10 font-semibold text-brand-blue dark:bg-brand-cyan/15 dark:text-brand-cyan'
+                                : 'text-[var(--is-text-muted)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
+                            )
+                          }
+                        >
+                          {child.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               )
             })}
           </nav>

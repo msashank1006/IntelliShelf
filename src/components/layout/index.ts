@@ -1,4 +1,6 @@
+export { AdminSubNav, type AdminSubNavTab } from './AdminSubNav'
 export { Container, type ContainerProps, type ContainerSize } from './Container'
+export { DashboardSubNav, type DashboardSubNavItem } from './DashboardSubNav'
 export { Footer } from './Footer'
 export { MainLayout } from './MainLayout'
 export { Navbar } from './Navbar'
