@@ -213,7 +213,9 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
 
     // 4. Library Assistant
     await page.goto('/assistant')
-    await page.getByRole('button', { name: 'Where is Operating System Concepts?' }).click()
+    await page
+      .getByRole('button', { name: 'Where is Operating System Concepts?', exact: true })
+      .click()
     await expect(page.getByText(/Rack B1/).first()).toBeVisible()
     await page.screenshot({ path: 'docs/screenshots/desktop-assistant.png', fullPage: false })
 
@@ -224,6 +226,59 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     if (liveAuth) {
       await signInLive(page, STUDENT_TEST_EMAIL, E2E_TEST_PASSWORD, '/student/')
       await expect(page.getByText('Supabase PostgreSQL · Live Realtime')).toBeVisible()
+
+      // 4b. Authenticated Live Gemini AI Librarian + Navigation + Light/Dark + Reload Persistence
+      await page.goto('/assistant')
+      await expect(page.getByText(/Gemini 3\.5 Flash-Lite/i).first()).toBeVisible()
+      await expect(page.getByText('Syncing...')).not.toBeVisible({ timeout: 10_000 })
+      await page.getByRole('button', { name: 'New Conversation' }).click()
+      await expect(
+        page.getByRole('heading', { name: /Ask IntelliShelf About Books/i }),
+      ).toBeVisible()
+      await page
+        .getByRole('button', { name: 'Where is Operating System Concepts?', exact: true })
+        .click()
+      await expect(page.getByText(/Querying IntelliShelf database & Gemini/i)).not.toBeVisible({
+        timeout: 30_000,
+      })
+      await expect(
+        page.getByText(/gemini-3\.5-flash-lite · Catalog Grounded/i).first(),
+      ).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(page.getByText(/Rack B1/i).first()).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Navigate' }).first()).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Reserve' }).first()).toBeVisible()
+      await page.screenshot({
+        path: 'docs/screenshots/desktop-assistant-gemini.png',
+        fullPage: false,
+      })
+
+      await page.getByRole('banner').getByRole('button', { name: 'Dark theme' }).click()
+      await expect(page.locator('html')).toHaveClass(/dark/)
+      await page.waitForTimeout(250)
+      await page.screenshot({
+        path: 'docs/screenshots/desktop-assistant-dark.png',
+        fullPage: false,
+      })
+      await page.getByRole('banner').getByRole('button', { name: 'Light theme' }).click()
+
+      await page.reload()
+      await expect(page.getByText(/Operating System Concepts/i).first()).toBeVisible({
+        timeout: 15_000,
+      })
+      await page.getByRole('button', { name: 'Navigate' }).first().click()
+      await expect(page).toHaveURL(/\/navigate\?bookId=book-031/)
+      await expect(page.getByText('Turn-by-Turn Directions')).toBeVisible()
+      // Return to Assistant & clean up synthetic test session
+      await page.goto('/assistant')
+      await expect(page.getByText(/Gemini 3\.5 Flash-Lite/i).first()).toBeVisible()
+      const delBtn = page
+        .getByRole('button', { name: /Delete conversation Where is Operating System Concepts/i })
+        .first()
+      if (await delBtn.isVisible()) {
+        await delBtn.click()
+      }
     }
 
     // 5. QR Scanner
@@ -428,6 +483,22 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(page.getByRole('heading', { name: '3D Library Navigation' })).toBeVisible()
     await page.waitForTimeout(500)
     await page.screenshot({ path: 'docs/screenshots/mobile-navigate.png', fullPage: false })
+
+    if (liveAuth) {
+      await page.goto('/assistant')
+      await expect(page.getByRole('heading', { name: 'Library Assistant' })).toBeVisible()
+      await expect(page.getByText(/Gemini 3\.5 Flash-Lite/i).first()).toBeVisible({
+        timeout: 10_000,
+      })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+        'Horizontal overflow on /assistant at 390x844',
+      ).toBe(false)
+      await page.screenshot({
+        path: 'docs/screenshots/mobile-assistant-gemini.png',
+        fullPage: false,
+      })
+    }
 
     // 8. Librarian Dashboard (8-item sidebar + sub-nav tabs) & Layout Editor
     if (liveAuth) {

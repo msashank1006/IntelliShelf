@@ -99,9 +99,17 @@ describe('Supabase Backend Service Layer Contracts & Validation', () => {
 
   it('handles unconfigured Gemini Edge Function transparently without fabricating AI responses', async () => {
     const fakeClient = {
+      auth: {
+        getSession: vi.fn(async () => ({
+          data: { session: { access_token: 'mock-jwt' } },
+        })),
+      },
       functions: {
         invoke: vi.fn(async () => ({
-          data: { status: 'gemini-not-configured' },
+          data: {
+            status: 'gemini-not-configured',
+            error: 'Server Gemini API secret (GEMINI_API_KEY) is not configured.',
+          },
           error: null,
         })),
       },
@@ -117,6 +125,57 @@ describe('Supabase Backend Service Layer Contracts & Validation', () => {
     expect(assistant.mode).toBe('gemini-proxy')
     const reply = await assistant.sendMessage('Where is Operating System Concepts?', [])
     expect(reply.isDemoNotice).toBe(true)
-    expect(reply.content).toContain('GEMINI_API_KEY secret is not configured')
+    expect(reply.groundingSource).toBe('local-catalog-fallback')
+    expect(reply.content).toContain('Fallback notice:')
+  })
+
+  it('returns grounded Gemini Edge Function reply & surfaces rate limits cleanly', async () => {
+    const fakeClient = {
+      auth: {
+        getSession: vi.fn(async () => ({
+          data: { session: { access_token: 'mock-jwt' } },
+        })),
+      },
+      functions: {
+        invoke: vi
+          .fn()
+          .mockResolvedValueOnce({
+            data: {
+              status: 'ok',
+              reply: 'Operating System Concepts is on Rack B1.',
+              modelUsed: 'gemini-3.5-flash-lite',
+              groundingSource: 'gemini-db-grounded',
+              referencedBookIds: ['book-031'],
+              bookReasons: { 'book-031': 'Direct catalog match' },
+            },
+            error: null,
+          })
+          .mockResolvedValueOnce({
+            data: {
+              status: 'rate-limited',
+              error: 'Too many rapid AI requests. Please wait 25s and retry.',
+              retryAfterSeconds: 25,
+            },
+            error: null,
+          }),
+      },
+    }
+    vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue(fakeClient as never)
+
+    const assistant = createAssistantService({
+      books: INITIAL_BOOKS.slice(0, 6),
+      copies: INITIAL_COPIES.slice(0, 12),
+      layout: DEFAULT_LIBRARY_LAYOUT,
+    })
+
+    const liveReply = await assistant.sendMessage('Where is Operating System Concepts?', [], {
+      recentBookIds: ['book-031'],
+    })
+    expect(liveReply.isDemoNotice).toBe(false)
+    expect(liveReply.modelUsed).toBe('gemini-3.5-flash-lite')
+    expect(liveReply.recommendedBookIds).toEqual(['book-031'])
+    expect(liveReply.bookReasons?.['book-031']).toBe('Direct catalog match')
+
+    await expect(assistant.sendMessage('Too fast', [])).rejects.toThrow(/wait 25s/i)
   })
 })
