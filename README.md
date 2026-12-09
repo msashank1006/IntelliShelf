@@ -11,8 +11,8 @@ IntelliShelf transforms traditional multi-floor libraries into smart digital lea
 
 ## Key Features
 
-- **32 Complete Pages & Routes:** Public discovery, authentication/onboarding, 9-page Student Portal, and 11-page Librarian Portal.
-- **Interactive 3D Library Navigation (`/navigate`):** Genuine Three.js / React Three Fiber multi-floor architectural environment (`Ground`, `First`, `Second` floors) with **Overview**, simulated **First-Person Walkthrough**, **Shelf Locator**, **Accessible Elevator Routing**, and **2D WebGL-free fallback**.
+- **34 Complete Pages & Routes:** Public discovery, authentication/onboarding, refined Student Portal with **Overview**, editorial **Continue Reading**, and artistic **Discover Collections** dashboard views, plus consolidated Librarian Portal.
+- **Interactive 3D Library Navigation (`/navigate`):** Genuine Three.js / React Three Fiber single-floor architectural cutaway with **Overview**, simulated **First-Person Walkthrough**, **Shelf Locator**, **Accessible Routing**, and **2D WebGL-free fallback**.
 - _*A* Indoor Pathfinding Engine:_* Graph-based multi-floor shortest-path solver that avoids racks and furniture, supports multiple starting landmarks or QR checkpoints, and calculates walking distance and duration.
 - **QR Copy & Checkpoint System (`/student/scan`, `/admin/qr`):** Versioned, schema-validated QR payloads (`INTELLISHELF:...`) supporting camera scanning, image upload, manual verification, PNG export, and label printing.
 - **Interactive 2D/3D Layout Editor (`/admin/layout`):** Grid-snapping rack placement, rotation, shelf configuration, fixture insertion, undo/redo, overlap/reachability validation, and JSON import/export synchronized directly with `/navigate`.

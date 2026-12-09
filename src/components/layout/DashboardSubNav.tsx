@@ -4,15 +4,32 @@ import { cn } from '@/utils/cn'
 
 export interface DashboardSubNavItem {
   label: string
+  mobileLabel: string
   to: string
   end?: boolean
   icon: typeof Sparkles
 }
 
 const DEFAULT_DASHBOARD_TABS: DashboardSubNavItem[] = [
-  { label: 'Overview', to: '/student/dashboard', end: true, icon: Sparkles },
-  { label: 'Continue Reading', to: '/student/dashboard/reading', icon: BookOpenCheck },
-  { label: 'Discover Collections', to: '/student/dashboard/collections', icon: Compass },
+  {
+    label: 'Overview',
+    mobileLabel: 'Overview',
+    to: '/student/dashboard',
+    end: true,
+    icon: Sparkles,
+  },
+  {
+    label: 'Continue Reading',
+    mobileLabel: 'Reading',
+    to: '/student/dashboard/reading',
+    icon: BookOpenCheck,
+  },
+  {
+    label: 'Discover Collections',
+    mobileLabel: 'Collections',
+    to: '/student/dashboard/collections',
+    icon: Compass,
+  },
 ]
 
 /**
@@ -30,7 +47,7 @@ export function DashboardSubNav({
     <nav
       aria-label="Dashboard sections"
       className={cn(
-        'scrollbar-none flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-1.5 shadow-xs',
+        'grid grid-cols-3 gap-1 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] p-1 shadow-xs sm:inline-flex sm:items-center sm:gap-1.5 sm:p-1.5',
         className,
       )}
     >
@@ -41,9 +58,10 @@ export function DashboardSubNav({
             key={tab.to}
             to={tab.to}
             end={tab.end}
+            aria-label={tab.label}
             className={({ isActive }) =>
               cn(
-                'inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors',
+                'inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-xs',
                 isActive
                   ? 'bg-brand-navy text-white shadow-xs dark:bg-brand-blue'
                   : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
@@ -51,7 +69,8 @@ export function DashboardSubNav({
             }
           >
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{tab.label}</span>
+            <span className="sm:hidden">{tab.mobileLabel}</span>
+            <span className="hidden sm:inline">{tab.label}</span>
           </NavLink>
         )
       })}

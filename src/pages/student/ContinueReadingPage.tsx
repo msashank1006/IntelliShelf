@@ -100,9 +100,11 @@ export function ContinueReadingPage() {
     if (queueItems.length === 0) return
     const clamped = Math.max(0, Math.min(queueItems.length - 1, index))
     setSelectedIndex(clamped)
+    const track = trackRef.current
     const el = itemRefs.current[clamped]
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    if (track && el) {
+      const targetLeft = el.offsetLeft - (track.clientWidth - el.clientWidth) / 2
+      track.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
     }
   }
 
@@ -138,7 +140,7 @@ export function ContinueReadingPage() {
       {/* Warm Editorial Canvas */}
       <section
         aria-label="Editorial Continue Reading showcase"
-        className="relative overflow-hidden rounded-3xl border border-[#EAE0CF] bg-[#FAF6EE] p-6 text-[#1E1B18] shadow-sm sm:p-8 lg:p-10 dark:border-slate-800 dark:bg-[#0D1526] dark:text-slate-100"
+        className="relative overflow-x-clip rounded-3xl border border-[#EAE0CF] bg-[#FAF6EE] p-5 text-[#1E1B18] shadow-sm sm:p-7 lg:p-8 dark:border-slate-800 dark:bg-[#0D1526] dark:text-slate-100"
       >
         {/* Subtle Warm Editorial Decorative Wash */}
         <div
@@ -149,9 +151,9 @@ export function ContinueReadingPage() {
           }}
         />
 
-        <div className="relative space-y-8">
+        <div className="relative space-y-5">
           {/* Editorial Heading Header */}
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E7DCC9] pb-6 dark:border-slate-800">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E7DCC9] pb-4 dark:border-slate-800">
             <div className="max-w-2xl space-y-2">
               <p className="text-[11px] font-bold tracking-[0.18em] text-[#C25943] uppercase dark:text-rose-400">
                 Continue Reading · Physical Study Queue
@@ -269,7 +271,7 @@ export function ContinueReadingPage() {
                   tabIndex={0}
                   aria-label="Editorial reading queue carousel"
                   onKeyDown={handleCarouselKeyDown}
-                  className="scrollbar-none flex snap-x snap-mandatory items-end gap-5 overflow-x-auto px-2 py-6 focus:outline-none sm:gap-8 sm:px-6"
+                  className="scrollbar-none flex snap-x snap-mandatory items-end gap-5 overflow-x-auto px-2 py-4 focus:outline-none sm:gap-7 sm:px-4"
                 >
                   {queueItems.map((entry, idx) => {
                     const isSelected = idx === safeIndex

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const ALL_32_ROUTES = [
+const ALL_34_ROUTES = [
   '/',
   '/explore',
   '/books/book-001',
@@ -14,6 +14,8 @@ const ALL_32_ROUTES = [
   '/reset-password',
   '/onboarding',
   '/student/dashboard',
+  '/student/dashboard/reading',
+  '/student/dashboard/collections',
   '/student/library',
   '/student/scan',
   '/student/recommendations',
@@ -36,7 +38,8 @@ const ALL_32_ROUTES = [
 ]
 
 test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
-  test('visits all 32 routes with zero console errors or broken images', async ({ page }) => {
+  test('visits all 34 routes with zero console errors or broken images', async ({ page }) => {
+    test.setTimeout(60_000)
     const consoleErrors: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
@@ -49,7 +52,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
 
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    for (const route of ALL_32_ROUTES) {
+    for (const route of ALL_34_ROUTES) {
       await page.goto(route)
       await expect(page.locator('#main-content')).toBeVisible()
 
@@ -66,6 +69,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
   test('verifies workflows, light/dark modes, responsive sizes, and captures refined screenshots', async ({
     page,
   }) => {
+    test.setTimeout(90_000)
     // 1. Desktop (1440x900) Landing Page
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
@@ -130,7 +134,7 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
     await expect(page.getByText(/Book QR ·/)).toBeVisible()
     await page.screenshot({ path: 'docs/screenshots/desktop-qr-scanner.png', fullPage: false })
 
-    // 6. Student Dashboard (Light + Dark), 6-item sidebar, Notification Bell, & 5-Tab My Library
+    // 6. Student Dashboard (Overview, Continue Reading, Discover Collections) Light + Dark + Child Nav
     await page.goto('/student/dashboard')
     await expect(
       page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
@@ -139,6 +143,17 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       .getByRole('navigation', { name: 'Primary sidebar links' })
       .getByRole('link')
     await expect(studentSidebarLinks).toHaveCount(6)
+
+    // Verify expandable Dashboard child links in expanded sidebar mode
+    await page.getByRole('button', { name: 'Expand sidebar' }).click()
+    const dashboardChildRegion = page.getByRole('region', { name: 'Dashboard sub-navigation' })
+    await expect(dashboardChildRegion).toBeVisible()
+    await expect(dashboardChildRegion.getByRole('link', { name: 'Overview' })).toBeVisible()
+    await expect(dashboardChildRegion.getByRole('link', { name: 'Continue Reading' })).toBeVisible()
+    await expect(
+      dashboardChildRegion.getByRole('link', { name: 'Discover Collections' }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click()
 
     // Notification Bell dropdown
     await page.getByRole('button', { name: /Notifications/i }).click()
@@ -158,6 +173,58 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       fullPage: false,
     })
     await page.getByRole('button', { name: 'Light theme' }).click()
+
+    // 6b. Continue Reading subpage (/student/dashboard/reading) — carousel selection + progress update + Light/Dark
+    await page
+      .getByRole('navigation', { name: 'Dashboard sections' })
+      .getByRole('link', { name: 'Continue Reading' })
+      .click()
+    await expect(page).toHaveURL(/\/student\/dashboard\/reading/)
+    await expect(page.getByRole('heading', { name: /Your next chapter awaits/i })).toBeVisible()
+    await page.getByRole('button', { name: 'Next book in reading queue' }).click()
+    await page.getByRole('button', { name: '+10%' }).click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(250)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-continue-reading.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.waitForTimeout(250)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-continue-reading-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
+
+    // 6c. Discover Collections subpage (/student/dashboard/collections) — filtering, View Collection & Light/Dark
+    await page
+      .getByRole('navigation', { name: 'Dashboard sections' })
+      .getByRole('link', { name: 'Discover Collections' })
+      .click()
+    await expect(page).toHaveURL(/\/student\/dashboard\/collections/)
+    await expect(page.getByRole('heading', { name: 'Discover Curated Collections' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Handpicked for You' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'GATE Preparation Collection' })).toBeVisible()
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-discover-collections.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.waitForTimeout(250)
+    await page.screenshot({
+      path: 'docs/screenshots/desktop-discover-collections-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
+    await page
+      .getByRole('button', { name: /View Collection/i })
+      .first()
+      .click()
+    await expect(page.getByRole('button', { name: 'All Collections' })).toBeVisible()
+    await page.getByRole('button', { name: 'All Collections' }).click()
 
     // Consolidated My Library 5-tab workspace + legacy redirect check
     await page.goto('/student/favorites')
@@ -214,13 +281,18 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       [360, 800],
     ]) {
       await page.setViewportSize({ width, height })
-      await page.goto('/student/dashboard')
-      await expect(
-        page.getByRole('heading', { name: 'Top 10 Personalized Book Picks' }),
-      ).toBeVisible()
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
-      ).toBe(false)
+      for (const route of [
+        '/student/dashboard',
+        '/student/dashboard/reading',
+        '/student/dashboard/collections',
+      ]) {
+        await page.goto(route)
+        await expect(page.locator('#main-content')).toBeVisible()
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+          `Horizontal overflow on ${route} at ${width}x${height}`,
+        ).toBe(false)
+      }
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -233,6 +305,41 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       path: 'docs/screenshots/mobile-student-dashboard.png',
       fullPage: false,
     })
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await page.waitForTimeout(200)
+    await page.screenshot({
+      path: 'docs/screenshots/mobile-student-dashboard-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
+
+    await page.goto('/student/dashboard/reading')
+    await expect(page.getByRole('heading', { name: /Your next chapter awaits/i })).toBeVisible()
+    await page.screenshot({
+      path: 'docs/screenshots/mobile-continue-reading.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await page.waitForTimeout(200)
+    await page.screenshot({
+      path: 'docs/screenshots/mobile-continue-reading-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
+
+    await page.goto('/student/dashboard/collections')
+    await expect(page.getByRole('heading', { name: 'Discover Curated Collections' })).toBeVisible()
+    await page.screenshot({
+      path: 'docs/screenshots/mobile-discover-collections.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Dark theme' }).click()
+    await page.waitForTimeout(200)
+    await page.screenshot({
+      path: 'docs/screenshots/mobile-discover-collections-dark.png',
+      fullPage: false,
+    })
+    await page.getByRole('button', { name: 'Light theme' }).click()
 
     await page.goto('/navigate')
     await expect(page.getByRole('heading', { name: '3D Library Navigation' })).toBeVisible()

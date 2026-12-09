@@ -528,7 +528,7 @@ export function DiscoverCollectionsPage() {
       <DashboardSubNav />
 
       {/* Warm Artistic Collections Container */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#EAE0CF] bg-[#FBF8F2] p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-[#0A1120]">
+      <div className="relative overflow-x-clip rounded-3xl border border-[#EAE0CF] bg-[#FBF8F2] p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-[#0A1120]">
         {/* Subtle Warm Editorial Geometric Pattern */}
         <div
           aria-hidden="true"

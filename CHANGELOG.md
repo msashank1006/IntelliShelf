@@ -4,6 +4,16 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0-frontend] - 2026-12-09
+
+### Added & Refined
+
+- **Simplified Navigation Architecture:** Streamlined student sidebar to 6 primary links with expandable **Dashboard** child links (`Overview`, `Continue Reading`, `Discover Collections`), header Notification Bell dropdown, bottom Profile/Settings anchoring, responsive `DashboardSubNav`, and 5-tab **My Library** consolidation.
+- **Editorial Continue Reading (`/student/dashboard/reading`):** Warm ivory/cream showcase (and dark editorial palette) with `Playfair Display` serif typography, scaled active book carousel, live physical copy reading progress tracker, and 3D shelf navigation.
+- **Artistic Discover Collections (`/student/dashboard/collections`):** 10 catalog-grounded thematic book carousels (`Handpicked for You`, `Trending in Your Library`, `New Arrivals`, `Beginner-Friendly Books`, `GATE Preparation Collection`, `Programming and Technology`, `AI & ML`, `Engineering and Mathematics`, `Literature and General Reading`, `Hidden Gems`) with live search, subject filters, and cover-inspired spotlight banner.
+- **Top 10 Ranked Book Picks Redesign:** Oversized colorful ranking numerals (`1` Purple, `2` Ocean blue, `3` Golden yellow, `4` Emerald green, and complementary shades for `5–10`) positioned behind/beside book covers at 70–90% height.
+- **Verified 34 Routes:** Expanded Playwright verification covering desktop, laptop, tablet, and mobile light/dark views across all routes.
+
 ## [1.0.0-frontend] - 2026-12-09
 
 ### Added
