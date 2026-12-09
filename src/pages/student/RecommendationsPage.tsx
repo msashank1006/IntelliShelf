@@ -82,6 +82,8 @@ export function RecommendationsPage() {
                   title={item.book.title}
                   author={item.book.author}
                   subject={item.book.subject}
+                  coverUrl={item.book.coverUrl}
+                  motif={item.book.coverMotif}
                   accent={item.book.coverAccent}
                   secondary={item.book.coverSecondary}
                   size="sm"
@@ -146,6 +148,8 @@ export function RecommendationsPage() {
                   title={book.title}
                   author={book.author}
                   subject={book.subject}
+                  coverUrl={book.coverUrl}
+                  motif={book.coverMotif}
                   accent={book.coverAccent}
                   secondary={book.coverSecondary}
                   size="xs"

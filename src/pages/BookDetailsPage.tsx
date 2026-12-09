@@ -139,6 +139,8 @@ export function BookDetailsPage() {
               author={book.author}
               subject={book.subject}
               callNumber={book.callNumber}
+              coverUrl={book.coverUrl}
+              motif={book.coverMotif}
               accent={book.coverAccent}
               secondary={book.coverSecondary}
               size="lg"

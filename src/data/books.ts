@@ -1,4 +1,4 @@
-import type { Book, BookDifficulty, SubjectCategory } from '@/types/library'
+import type { Book, BookDifficulty, CoverMotif, SubjectCategory } from '@/types/library'
 
 interface BookSeed {
   title: string
@@ -9,6 +9,30 @@ interface BookSeed {
   description: string
   edition?: string
 }
+
+const BOOK_PALETTES: Array<{ accent: string; secondary: string }> = [
+  { accent: '#1E3A8A', secondary: '#2563EB' },
+  { accent: '#B45309', secondary: '#F59E0B' },
+  { accent: '#5B21B6', secondary: '#8B5CF6' },
+  { accent: '#0F766E', secondary: '#14B8A6' },
+  { accent: '#C2410C', secondary: '#FB923C' },
+  { accent: '#9D174D', secondary: '#EC4899' },
+  { accent: '#0369A1', secondary: '#06B6D4' },
+  { accent: '#3F6212', secondary: '#84CC16' },
+  { accent: '#312E81', secondary: '#6366F1' },
+  { accent: '#9F1239', secondary: '#F43F5E' },
+  { accent: '#1E293B', secondary: '#0D9488' },
+  { accent: '#065F46', secondary: '#10B981' },
+]
+
+const COVER_MOTIFS: CoverMotif[] = [
+  'swiss-grid',
+  'arch-frame',
+  'diagonal-band',
+  'split-monolith',
+  'orbital-rings',
+  'editorial-stripe',
+]
 
 const SUBJECT_VISUALS: Record<
   SubjectCategory,
@@ -962,6 +986,8 @@ export const ALL_SUBJECTS: SubjectCategory[] = Object.keys(SUBJECT_VISUALS) as S
 
 export const INITIAL_BOOKS: Book[] = BOOK_SEEDS.map((seed, index) => {
   const visuals = SUBJECT_VISUALS[seed.subject]
+  const palette = BOOK_PALETTES[(index * 5 + seed.subject.length) % BOOK_PALETTES.length]
+  const motif = COVER_MOTIFS[(index + seed.title.length) % COVER_MOTIFS.length]
   const seq = String(index + 1).padStart(3, '0')
   return {
     id: `book-${seq}`,
@@ -978,8 +1004,9 @@ export const INITIAL_BOOKS: Book[] = BOOK_SEEDS.map((seed, index) => {
     difficulty: seed.difficulty,
     topics: seed.topics,
     edition: seed.edition,
-    coverAccent: visuals.accent,
-    coverSecondary: visuals.secondary,
+    coverMotif: motif,
+    coverAccent: palette.accent,
+    coverSecondary: palette.secondary,
     callNumber: `${visuals.callPrefix}.${seq}`,
   }
 })

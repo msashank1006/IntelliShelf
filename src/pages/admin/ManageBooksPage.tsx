@@ -219,6 +219,7 @@ export function ManageBooksPage() {
               title={title || 'Untitled Book'}
               author={author || 'Author'}
               subject={subject}
+              motif={editingBook?.coverMotif}
               accent={editingBook?.coverAccent ?? '#1E3A8A'}
               secondary={editingBook?.coverSecondary ?? '#0D9488'}
               size="md"

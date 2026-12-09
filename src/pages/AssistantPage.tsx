@@ -260,6 +260,8 @@ export function AssistantPage() {
                                   title={book.title}
                                   author={book.author}
                                   subject={book.subject}
+                                  coverUrl={book.coverUrl}
+                                  motif={book.coverMotif}
                                   accent={book.coverAccent}
                                   secondary={book.coverSecondary}
                                   size="xs"

@@ -349,6 +349,8 @@ export function QRScannerPage() {
                     title={matchedBook.title}
                     author={matchedBook.author}
                     subject={matchedBook.subject}
+                    coverUrl={matchedBook.coverUrl}
+                    motif={matchedBook.coverMotif}
                     accent={matchedBook.coverAccent}
                     secondary={matchedBook.coverSecondary}
                     size="sm"

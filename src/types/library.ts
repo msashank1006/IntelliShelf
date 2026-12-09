@@ -23,6 +23,14 @@ export type SubjectCategory =
   | 'Electronics'
   | 'General Reading'
 
+export type CoverMotif =
+  | 'swiss-grid'
+  | 'arch-frame'
+  | 'diagonal-band'
+  | 'split-monolith'
+  | 'orbital-rings'
+  | 'editorial-stripe'
+
 export interface Book {
   id: string
   title: string
@@ -36,6 +44,8 @@ export interface Book {
   publisher?: string
   publicationYear?: number
   isbn?: string
+  coverUrl?: string
+  coverMotif?: CoverMotif
   coverAccent: string
   coverSecondary: string
   callNumber: string
