@@ -1,85 +1,315 @@
-import { BookOpen, Bot, Compass, QrCode, ShieldCheck } from 'lucide-react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { MainLayout } from '@/components/layout'
-import { FoundationHomePage } from '@/pages/FoundationHomePage'
-import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Container } from '@/components/layout'
+import { MainLayout } from '@/components/layout/MainLayout'
+import { ErrorBoundary, Skeleton } from '@/components/ui'
+import { LibrarianPortalShell, StudentPortalShell } from '@/layouts/PortalWrappers'
+import { AboutPage } from '@/pages/AboutPage'
+import { AssistantPage } from '@/pages/AssistantPage'
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  OnboardingPage,
+  RegisterPage,
+  ResetPasswordPage,
+} from '@/pages/AuthPages'
+import { BookDetailsPage } from '@/pages/BookDetailsPage'
+import { ExplorePage } from '@/pages/ExplorePage'
+import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
+// Lazy-loaded heavy feature routes (Three.js, Recharts, QR)
+const NavigatePage = lazy(() =>
+  import('@/pages/NavigatePage').then((m) => ({ default: m.NavigatePage })),
+)
+const StudentDashboardPage = lazy(() =>
+  import('@/pages/student/StudentDashboardPage').then((m) => ({
+    default: m.StudentDashboardPage,
+  })),
+)
+const MyLibraryPage = lazy(() =>
+  import('@/pages/student/MyLibraryPage').then((m) => ({ default: m.MyLibraryPage })),
+)
+const QRScannerPage = lazy(() =>
+  import('@/pages/student/QRScannerPage').then((m) => ({ default: m.QRScannerPage })),
+)
+const RecommendationsPage = lazy(() =>
+  import('@/pages/student/RecommendationsPage').then((m) => ({
+    default: m.RecommendationsPage,
+  })),
+)
+const FavoritesPage = lazy(() =>
+  import('@/pages/student/FavoritesPage').then((m) => ({ default: m.FavoritesPage })),
+)
+const ReservationsPage = lazy(() =>
+  import('@/pages/student/ReservationsPage').then((m) => ({ default: m.ReservationsPage })),
+)
+const HistoryPage = lazy(() =>
+  import('@/pages/student/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+)
+const NotificationsPage = lazy(() =>
+  import('@/pages/student/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+)
+const StudentSettingsPage = lazy(() =>
+  import('@/pages/student/StudentSettingsPage').then((m) => ({
+    default: m.StudentSettingsPage,
+  })),
+)
+
+const AdminDashboardPage = lazy(() =>
+  import('@/pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+)
+const ManageBooksPage = lazy(() =>
+  import('@/pages/admin/ManageBooksPage').then((m) => ({ default: m.ManageBooksPage })),
+)
+const ManageCopiesPage = lazy(() =>
+  import('@/pages/admin/ManageCopiesPage').then((m) => ({ default: m.ManageCopiesPage })),
+)
+const ManageStudentsPage = lazy(() =>
+  import('@/pages/admin/ManageStudentsPage').then((m) => ({ default: m.ManageStudentsPage })),
+)
+const ManageLocationsPage = lazy(() =>
+  import('@/pages/admin/ManageLocationsPage').then((m) => ({ default: m.ManageLocationsPage })),
+)
+const LayoutEditorPage = lazy(() =>
+  import('@/pages/admin/LayoutEditorPage').then((m) => ({ default: m.LayoutEditorPage })),
+)
+const QRGeneratorPage = lazy(() =>
+  import('@/pages/admin/QRGeneratorPage').then((m) => ({ default: m.QRGeneratorPage })),
+)
+const TransactionsPage = lazy(() =>
+  import('@/pages/admin/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
+)
+const AdminReservationsPage = lazy(() =>
+  import('@/pages/admin/AdminReservationsPage').then((m) => ({
+    default: m.AdminReservationsPage,
+  })),
+)
+const AnalyticsPage = lazy(() =>
+  import('@/pages/admin/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+)
+const AdminSettingsPage = lazy(() =>
+  import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
+)
+
+function RouteFallback() {
+  return (
+    <Container size="xl" className="space-y-4 py-8">
+      <Skeleton className="h-10 w-64" />
+      <Skeleton className="h-80 w-full" />
+    </Container>
+  )
+}
+
+function LazyBoundary({ children }: { children: React.ReactNode }) {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
+
 /**
- * Defines foundational IntelliShelf routes wrapped in shared layout shells.
+ * Complete 32-route IntelliShelf router across Public, Auth, Student, and Librarian portals.
  */
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public + Authentication Routes */}
         <Route element={<MainLayout />}>
-          <Route index element={<FoundationHomePage />} />
+          <Route index element={<HomePage />} />
+          <Route path="explore" element={<ExplorePage />} />
+          <Route path="books/:bookId" element={<BookDetailsPage />} />
           <Route
-            path="discovery"
+            path="navigate"
             element={
-              <ModulePlaceholderPage
-                badge="Phase 2 · Planned"
-                badgeVariant="blue"
-                title="Smart Book Discovery"
-                description="Real-time availability, shelf location previews, and smart filtering will be implemented in the upcoming discovery phase."
-                featureDirectory="src/features/discovery"
-                icon={BookOpen}
-              />
+              <LazyBoundary>
+                <NavigatePage />
+              </LazyBoundary>
+            }
+          />
+          <Route path="assistant" element={<AssistantPage />} />
+          <Route path="about" element={<AboutPage />} />
+
+          {/* Auth & Onboarding */}
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        {/* Student Portal (9 routes) */}
+        <Route path="student" element={<StudentPortalShell />}>
+          <Route index element={<Navigate to="/student/dashboard" replace />} />
+          <Route
+            path="dashboard"
+            element={
+              <LazyBoundary>
+                <StudentDashboardPage />
+              </LazyBoundary>
             }
           />
           <Route
-            path="navigation-3d"
+            path="library"
             element={
-              <ModulePlaceholderPage
-                badge="Phase 3 · Planned"
-                badgeVariant="teal"
-                title="Interactive 3D Indoor Navigation"
-                description="Interactive floor plans, rack highlighting, and shortest-path shelf guidance powered by Three.js and React Three Fiber."
-                featureDirectory="src/features/navigation3d"
-                icon={Compass}
-              />
+              <LazyBoundary>
+                <MyLibraryPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="scan"
+            element={
+              <LazyBoundary>
+                <QRScannerPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="recommendations"
+            element={
+              <LazyBoundary>
+                <RecommendationsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="favorites"
+            element={
+              <LazyBoundary>
+                <FavoritesPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="reservations"
+            element={
+              <LazyBoundary>
+                <ReservationsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="history"
+            element={
+              <LazyBoundary>
+                <HistoryPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="notifications"
+            element={
+              <LazyBoundary>
+                <NotificationsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <LazyBoundary>
+                <StudentSettingsPage />
+              </LazyBoundary>
+            }
+          />
+        </Route>
+
+        {/* Librarian Portal (11 routes) */}
+        <Route path="admin" element={<LibrarianPortalShell />}>
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route
+            path="dashboard"
+            element={
+              <LazyBoundary>
+                <AdminDashboardPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="books"
+            element={
+              <LazyBoundary>
+                <ManageBooksPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="copies"
+            element={
+              <LazyBoundary>
+                <ManageCopiesPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="students"
+            element={
+              <LazyBoundary>
+                <ManageStudentsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="locations"
+            element={
+              <LazyBoundary>
+                <ManageLocationsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="layout"
+            element={
+              <LazyBoundary>
+                <LayoutEditorPage />
+              </LazyBoundary>
             }
           />
           <Route
             path="qr"
             element={
-              <ModulePlaceholderPage
-                badge="Phase 3 · Planned"
-                badgeVariant="cyan"
-                title="QR Book & Shelf Identification"
-                description="Camera and deep-link QR scanning for instant book lookup, checkout eligibility, and shelf verification."
-                featureDirectory="src/features/qr"
-                icon={QrCode}
-              />
+              <LazyBoundary>
+                <QRGeneratorPage />
+              </LazyBoundary>
             }
           />
           <Route
-            path="assistant"
+            path="transactions"
             element={
-              <ModulePlaceholderPage
-                badge="Phase 4 · Planned"
-                badgeVariant="cyan"
-                title="AI Library Assistant"
-                description="Conversational book recommendations, citation guidance, and study-topic discovery."
-                featureDirectory="src/features/assistant"
-                icon={Bot}
-              />
+              <LazyBoundary>
+                <TransactionsPage />
+              </LazyBoundary>
             }
           />
           <Route
-            path="librarian"
+            path="reservations"
             element={
-              <ModulePlaceholderPage
-                badge="Phase 5 · Planned"
-                badgeVariant="neutral"
-                title="Librarian Management Console"
-                description="Catalog curation, inventory reconciliation, shelf mapping, and circulation tools."
-                featureDirectory="src/features/librarian"
-                icon={ShieldCheck}
-              />
+              <LazyBoundary>
+                <AdminReservationsPage />
+              </LazyBoundary>
             }
           />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route
+            path="analytics"
+            element={
+              <LazyBoundary>
+                <AnalyticsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <LazyBoundary>
+                <AdminSettingsPage />
+              </LazyBoundary>
+            }
+          />
         </Route>
       </Routes>
     </BrowserRouter>
