@@ -146,21 +146,23 @@ export function ExplorePage() {
         <option value="unavailable">Currently Unavailable</option>
       </Select>
 
-      <Select
-        label="Library Floor"
-        value={floorId}
-        onChange={(e) => {
-          setFloorId(e.target.value)
-          setPage(1)
-        }}
-      >
-        <option value="All">All Floors</option>
-        {layout.floors.map((floor) => (
-          <option key={floor.id} value={floor.id}>
-            {floor.name}
-          </option>
-        ))}
-      </Select>
+      {layout.floors.length > 1 ? (
+        <Select
+          label="Library Floor"
+          value={floorId}
+          onChange={(e) => {
+            setFloorId(e.target.value)
+            setPage(1)
+          }}
+        >
+          <option value="All">All Floors</option>
+          {layout.floors.map((floor) => (
+            <option key={floor.id} value={floor.id}>
+              {floor.name}
+            </option>
+          ))}
+        </Select>
+      ) : null}
 
       <Button variant="outline" size="sm" className="w-full" onClick={clearAllFilters}>
         <X className="h-3.5 w-3.5" aria-hidden="true" />

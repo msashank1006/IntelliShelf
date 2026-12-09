@@ -38,23 +38,32 @@ export function racksOverlap(a: Rack, b: Rack, buffer = 0.6): boolean {
 }
 
 /**
- * Checks if a segment between two points intersects any rack on the same floor.
+ * Checks if a segment between two points intersects any rack or solid furniture obstacle on the same floor.
  */
-function segmentHitsRack(ax: number, az: number, bx: number, bz: number, rack: Rack): boolean {
-  const halfW = (Math.abs(Math.round(rack.rotationY)) % 180 === 90 ? rack.depth : rack.width) / 2
-  const halfD = (Math.abs(Math.round(rack.rotationY)) % 180 === 90 ? rack.width : rack.depth) / 2
-  const minX = rack.x - halfW
-  const maxX = rack.x + halfW
-  const minZ = rack.z - halfD
-  const maxZ = rack.z + halfD
+export function segmentHitsObstacle(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  obstacles: Array<{ x: number; z: number; width: number; depth: number; rotationY?: number }>,
+): boolean {
+  const steps = 14
+  for (const obs of obstacles) {
+    const rot = Math.abs(Math.round(obs.rotationY ?? 0))
+    const halfW = (rot % 180 === 90 ? obs.depth : obs.width) / 2
+    const halfD = (rot % 180 === 90 ? obs.width : obs.depth) / 2
+    const minX = obs.x - halfW
+    const maxX = obs.x + halfW
+    const minZ = obs.z - halfD
+    const maxZ = obs.z + halfD
 
-  const steps = 10
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps
-    const px = ax + (bx - ax) * t
-    const pz = az + (bz - az) * t
-    if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
-      return true
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps
+      const px = ax + (bx - ax) * t
+      const pz = az + (bz - az) * t
+      if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) {
+        return true
+      }
     }
   }
   return false
@@ -86,14 +95,22 @@ export function buildEffectiveGraph(layout: LibraryLayout): {
     adjacency.set(edge.to, listB)
   }
 
+  const getFloorObstacles = (floorId: string) => [
+    ...layout.racks.filter((r) => r.floorId === floorId),
+    ...layout.fixtures.filter(
+      (f) =>
+        f.floorId === floorId &&
+        (f.kind === 'wall' || f.kind === 'table' || f.kind === 'reception' || f.kind === 'counter'),
+    ),
+  ]
+
   // Keep valid non-blocked static edges
   for (const edge of layout.edges) {
     const a = nodes.get(edge.from)
     const b = nodes.get(edge.to)
     if (!a || !b) continue
     if (!edge.isVertical && a.floorId === b.floorId) {
-      const floorRacks = layout.racks.filter((r) => r.floorId === a.floorId)
-      const blocked = floorRacks.some((rack) => segmentHitsRack(a.x, a.z, b.x, b.z, rack))
+      const blocked = segmentHitsObstacle(a.x, a.z, b.x, b.z, getFloorObstacles(a.floorId))
       if (blocked) continue
     }
     pushEdge(edge)
@@ -111,10 +128,14 @@ export function buildEffectiveGraph(layout: LibraryLayout): {
       }))
       .sort((a, b) => a.distance - b.distance)
 
-    const floorRacks = layout.racks.filter((r) => r.floorId === node.floorId)
+    const obstacles = getFloorObstacles(node.floorId)
     for (const candidate of sameFloorCorridors.slice(0, 4)) {
-      const blocked = floorRacks.some((rack) =>
-        segmentHitsRack(node.x, node.z, candidate.other.x, candidate.other.z, rack),
+      const blocked = segmentHitsObstacle(
+        node.x,
+        node.z,
+        candidate.other.x,
+        candidate.other.z,
+        obstacles,
       )
       if (!blocked) {
         pushEdge({

@@ -16,24 +16,28 @@ export function FloorMiniMap({ layout, floorId, highlightRackId, title }: FloorM
   const fixtures = layout.fixtures.filter(
     (f) => f.floorId === floor.id && f.kind !== 'wall' && f.kind !== 'window',
   )
+  const halfW = floor.width / 2
+  const halfD = floor.depth / 2
 
   return (
     <div className="rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3">
       <div className="mb-2 flex items-center justify-between text-xs font-medium text-[var(--is-text-secondary)]">
         <span>{title ?? floor.name}</span>
-        <span className="text-[11px] text-[var(--is-text-muted)]">28m × 20m</span>
+        <span className="text-[11px] text-[var(--is-text-muted)]">
+          {floor.width}m × {floor.depth}m
+        </span>
       </div>
       <svg
-        viewBox="-14.5 -10.5 29 21"
+        viewBox={`${-halfW - 0.5} ${-halfD - 0.5} ${floor.width + 1} ${floor.depth + 1}`}
         className="h-40 w-full rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)]"
         role="img"
         aria-label={`Floor layout preview for ${floor.name}`}
       >
         <rect
-          x="-14"
-          y="-10"
-          width="28"
-          height="20"
+          x={-halfW}
+          y={-halfD}
+          width={floor.width}
+          height={floor.depth}
           fill="none"
           stroke="currentColor"
           strokeWidth="0.2"

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
 import type { LibraryLayout } from '@/types/library'
 
 interface Hero3DPreviewProps {
@@ -10,54 +10,47 @@ interface Hero3DPreviewProps {
 }
 
 function MiniFloorScene({ layout, floorId, highlightRackId }: Hero3DPreviewProps) {
+  const floor = layout.floors.find((f) => f.id === floorId) ?? layout.floors[0]
   const racks = useMemo(
-    () => layout.racks.filter((r) => r.floorId === floorId),
-    [layout.racks, floorId],
+    () => layout.racks.filter((r) => r.floorId === floor.id),
+    [layout.racks, floor.id],
   )
   const fixtures = useMemo(
     () =>
       layout.fixtures.filter(
-        (f) => f.floorId === floorId && f.kind !== 'wall' && f.kind !== 'window',
+        (f) => f.floorId === floor.id && f.kind !== 'wall' && f.kind !== 'window',
       ),
-    [layout.fixtures, floorId],
+    [layout.fixtures, floor.id],
   )
   const targetRack = racks.find((r) => r.id === highlightRackId) ?? racks[0]
-  const startNode = layout.nodes.find((n) => n.floorId === floorId)
+  const startNode = layout.nodes.find((n) => n.floorId === floor.id)
 
   return (
     <>
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[10, 16, 10]} intensity={1.1} />
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[12, 18, 12]} intensity={1.1} />
 
-      {/* Floor slab */}
       <mesh position={[0, -0.15, 0]} receiveShadow>
-        <boxGeometry args={[28, 0.3, 20]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.85} />
+        <boxGeometry args={[floor.width, 0.3, floor.depth]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.85} />
       </mesh>
+      <gridHelper args={[floor.width, 20, '#cbd5e1', '#e2e8f0']} position={[0, 0.01, 0]} />
 
-      {/* Subtle outer trim */}
-      <mesh position={[0, -0.02, -9.8]}>
-        <boxGeometry args={[28, 1.4, 0.25]} />
-        <meshStandardMaterial color="#cbd5e1" transparent opacity={0.45} />
-      </mesh>
-
-      {/* Library fixtures */}
       {fixtures.map((fixture) => (
-        <mesh key={fixture.id} position={[fixture.x, Math.min(fixture.height, 1.4) / 2, fixture.z]}>
-          <boxGeometry args={[fixture.width, Math.min(fixture.height, 1.4), fixture.depth]} />
+        <mesh key={fixture.id} position={[fixture.x, Math.min(fixture.height, 1.3) / 2, fixture.z]}>
+          <boxGeometry args={[fixture.width, Math.min(fixture.height, 1.3), fixture.depth]} />
           <meshStandardMaterial
             color={
-              fixture.kind === 'elevator'
-                ? '#06b6d4'
-                : fixture.kind === 'stairs'
-                  ? '#64748b'
-                  : '#94a3b8'
+              fixture.kind === 'table'
+                ? '#b45309'
+                : fixture.kind === 'entrance'
+                  ? '#0d9488'
+                  : '#64748b'
             }
           />
         </mesh>
       ))}
 
-      {/* Racks */}
       {racks.map((rack) => {
         const isTarget = rack.id === targetRack?.id
         return (
@@ -68,25 +61,24 @@ function MiniFloorScene({ layout, floorId, highlightRackId }: Hero3DPreviewProps
         )
       })}
 
-      {/* Sample directional beacon */}
       {targetRack ? (
-        <mesh position={[targetRack.x, 2.8, targetRack.z]}>
-          <sphereGeometry args={[0.45, 20, 20]} />
-          <meshStandardMaterial color="#06b6d4" emissive="#06b6d4" emissiveIntensity={0.6} />
+        <mesh position={[targetRack.x, 2.7, targetRack.z]}>
+          <sphereGeometry args={[0.42, 18, 18]} />
+          <meshStandardMaterial color="#06b6d4" emissive="#06b6d4" emissiveIntensity={0.65} />
         </mesh>
       ) : null}
 
       {startNode ? (
         <mesh position={[startNode.x, 0.25, startNode.z]}>
           <cylinderGeometry args={[0.5, 0.5, 0.25, 20]} />
-          <meshStandardMaterial color="#2563eb" emissive="#2563eb" emissiveIntensity={0.4} />
+          <meshStandardMaterial color="#2563eb" emissive="#2563eb" emissiveIntensity={0.45} />
         </mesh>
       ) : null}
 
       <OrbitControls
         enablePan={false}
-        minDistance={12}
-        maxDistance={32}
+        minDistance={14}
+        maxDistance={38}
         maxPolarAngle={Math.PI / 2.2}
       />
     </>
@@ -95,7 +87,7 @@ function MiniFloorScene({ layout, floorId, highlightRackId }: Hero3DPreviewProps
 
 export function Hero3DPreview(props: Hero3DPreviewProps) {
   return (
-    <Canvas camera={{ position: [14, 14, 16], fov: 42 }} dpr={[1, 1.5]}>
+    <Canvas camera={{ position: [16, 16, 18], fov: 42 }} dpr={[1, 1.5]}>
       <MiniFloorScene {...props} />
     </Canvas>
   )

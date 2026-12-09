@@ -27,6 +27,8 @@ export function Floor2DFallback({ layout, floorId, route, highlightRackId }: Flo
       : ''
 
   const startNode = layout.nodes.find((n) => n.id === route.startNodeId && n.floorId === floor.id)
+  const halfW = floor.width / 2
+  const halfD = floor.depth / 2
 
   return (
     <div className="flex h-full flex-col justify-between rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-4">
@@ -38,16 +40,16 @@ export function Floor2DFallback({ layout, floorId, route, highlightRackId }: Flo
       </div>
 
       <svg
-        viewBox="-14.5 -10.5 29 21"
+        viewBox={`${-halfW - 0.5} ${-halfD - 0.5} ${floor.width + 1} ${floor.depth + 1}`}
         className="h-full max-h-[420px] w-full rounded-xl border border-[var(--is-border)] bg-[var(--is-surface)]"
         role="img"
         aria-label={`2D indoor navigation map for ${floor.name}`}
       >
         <rect
-          x="-14"
-          y="-10"
-          width="28"
-          height="20"
+          x={-halfW}
+          y={-halfD}
+          width={floor.width}
+          height={floor.depth}
           fill="none"
           stroke="currentColor"
           strokeWidth="0.2"
@@ -77,13 +79,13 @@ export function Floor2DFallback({ layout, floorId, route, highlightRackId }: Flo
                 height={rack.depth}
                 rx="0.25"
                 fill={isTarget ? '#0D9488' : '#78350F'}
-                opacity={isTarget ? 1 : 0.72}
+                opacity={isTarget ? 1 : 0.78}
               />
               <text
                 x={rack.x}
                 y={rack.z + 0.28}
                 textAnchor="middle"
-                fontSize="0.75"
+                fontSize="0.85"
                 fontWeight="700"
                 fill="#FFFFFF"
               >
@@ -108,7 +110,7 @@ export function Floor2DFallback({ layout, floorId, route, highlightRackId }: Flo
           <circle
             cx={startNode.x}
             cy={startNode.z}
-            r="0.55"
+            r="0.58"
             fill="#2563EB"
             stroke="#FFFFFF"
             strokeWidth="0.18"

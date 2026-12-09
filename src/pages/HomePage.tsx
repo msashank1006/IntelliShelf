@@ -217,26 +217,30 @@ export function HomePage() {
                       Interactive 3D Library Preview
                     </p>
                     <p className="text-xs text-[var(--is-text-muted)]">
-                      Drag to orbit · Switch floors · Sample demonstration layout
+                      Drag to orbit · Single-floor smart library demonstration
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] p-1">
-                    {layout.floors.map((floor) => (
-                      <button
-                        key={floor.id}
-                        type="button"
-                        onClick={() => setPreviewFloorId(floor.id)}
-                        className={cn(
-                          'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                          previewFloorId === floor.id
-                            ? 'bg-brand-blue text-white'
-                            : 'text-[var(--is-text-muted)] hover:text-[var(--is-text)]',
-                        )}
-                      >
-                        F{floor.level}
-                      </button>
-                    ))}
-                  </div>
+                  {layout.floors.length > 1 ? (
+                    <div className="flex items-center gap-1 rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] p-1">
+                      {layout.floors.map((floor) => (
+                        <button
+                          key={floor.id}
+                          type="button"
+                          onClick={() => setPreviewFloorId(floor.id)}
+                          className={cn(
+                            'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                            previewFloorId === floor.id
+                              ? 'bg-brand-blue text-white'
+                              : 'text-[var(--is-text-muted)] hover:text-[var(--is-text)]',
+                          )}
+                        >
+                          F{floor.level}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <Badge variant="teal">Main Hall</Badge>
+                  )}
                 </div>
 
                 <div className="h-72 w-full overflow-hidden rounded-xl border border-[var(--is-border)] bg-slate-900/5 dark:bg-slate-950/60 sm:h-80">

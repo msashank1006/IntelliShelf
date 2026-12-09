@@ -321,38 +321,42 @@ export function NavigatePage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {layout.floors.map((floor) => (
+            {layout.floors.length > 1 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {layout.floors.map((floor) => (
+                  <button
+                    key={floor.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveFloorId(floor.id)
+                      setShowAllFloors(false)
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
+                      !showAllFloors && activeFloorId === floor.id
+                        ? 'bg-brand-navy text-white dark:bg-brand-cyan dark:text-brand-navy'
+                        : 'border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)]',
+                    )}
+                  >
+                    F{floor.level}
+                  </button>
+                ))}
                 <button
-                  key={floor.id}
                   type="button"
-                  onClick={() => {
-                    setActiveFloorId(floor.id)
-                    setShowAllFloors(false)
-                  }}
+                  onClick={() => setShowAllFloors((prev) => !prev)}
                   className={cn(
-                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
-                    !showAllFloors && activeFloorId === floor.id
-                      ? 'bg-brand-navy text-white dark:bg-brand-cyan dark:text-brand-navy'
+                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold',
+                    showAllFloors
+                      ? 'bg-brand-blue text-white'
                       : 'border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)]',
                   )}
                 >
-                  F{floor.level}
+                  All Floors
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setShowAllFloors((prev) => !prev)}
-                className={cn(
-                  'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold',
-                  showAllFloors
-                    ? 'bg-brand-blue text-white'
-                    : 'border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)]',
-                )}
-              >
-                All Floors
-              </button>
-            </div>
+              </div>
+            ) : (
+              <Badge variant="neutral">Single-Floor Main Hall · 34m × 24m</Badge>
+            )}
           </div>
 
           {/* 3D Canvas / 2D Fallback Viewport */}
@@ -502,6 +506,8 @@ export function NavigatePage() {
                   title={selectedBook.title}
                   author={selectedBook.author}
                   subject={selectedBook.subject}
+                  coverUrl={selectedBook.coverUrl}
+                  motif={selectedBook.coverMotif}
                   accent={selectedBook.coverAccent}
                   secondary={selectedBook.coverSecondary}
                   size="sm"

@@ -609,8 +609,8 @@ export const useLibraryStore = create<LibraryStore>()(
       resetDemoData: () => set(getDefaultPersistedState()),
     }),
     {
-      name: 'intellishelf-demo-state-v1',
-      version: 1,
+      name: 'intellishelf-demo-state-v2',
+      version: 2,
     },
   ),
 )

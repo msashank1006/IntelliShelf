@@ -111,8 +111,8 @@ export function LayoutEditorPage() {
     const code = `R${num}`
     const rackId = `rack-custom-${Date.now().toString().slice(-4)}`
     const accessNodeId = `node-${activeFloorId}-${code.toLowerCase()}`
-    const x = 4.0
-    const z = -4.5
+    const x = 8.5
+    const z = -8.5
 
     const newNode: NavigationNode = {
       id: accessNodeId,
@@ -197,8 +197,8 @@ export function LayoutEditorPage() {
       floorId: activeFloorId,
       label: `Checkpoint ${draft.nodes.filter((n) => n.isCheckpoint).length + 1}`,
       kind: 'checkpoint',
-      x: 3.4,
-      z: 0.5,
+      x: 7.0,
+      z: 0.2,
       isCheckpoint: true,
       accessible: true,
     }
@@ -396,16 +396,23 @@ export function LayoutEditorPage() {
       {/* Floor Toolbar + Add Tools */}
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          {draft.floors.map((f) => (
-            <Button
-              key={f.id}
-              size="sm"
-              variant={activeFloorId === f.id ? 'primary' : 'outline'}
-              onClick={() => setActiveFloorId(f.id)}
-            >
-              {f.shortName}
-            </Button>
-          ))}
+          {draft.floors.length > 1 ? (
+            draft.floors.map((f) => (
+              <Button
+                key={f.id}
+                size="sm"
+                variant={activeFloorId === f.id ? 'primary' : 'outline'}
+                onClick={() => setActiveFloorId(f.id)}
+              >
+                {f.shortName}
+              </Button>
+            ))
+          ) : (
+            <Badge variant="neutral">
+              {draft.floors[0]?.name ?? 'Main Hall'} · {draft.floors[0]?.width ?? 34}m ×{' '}
+              {draft.floors[0]?.depth ?? 24}m
+            </Badge>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -445,19 +452,21 @@ export function LayoutEditorPage() {
             <h2 className="font-display text-sm font-bold text-[var(--is-text)]">
               2D Interactive Floor Canvas (Click rack to select)
             </h2>
-            <span className="text-xs text-[var(--is-text-muted)]">28m × 20m</span>
+            <span className="text-xs text-[var(--is-text-muted)]">
+              {draft.floors[0]?.width ?? 34}m × {draft.floors[0]?.depth ?? 24}m
+            </span>
           </div>
 
           <svg
-            viewBox="-14.5 -10.5 29 21"
+            viewBox={`${-(draft.floors[0]?.width ?? 34) / 2 - 0.5} ${-(draft.floors[0]?.depth ?? 24) / 2 - 0.5} ${(draft.floors[0]?.width ?? 34) + 1} ${(draft.floors[0]?.depth ?? 24) + 1}`}
             className="h-80 w-full rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)]"
           >
             {/* Grid */}
             <rect
-              x="-14"
-              y="-10"
-              width="28"
-              height="20"
+              x={-(draft.floors[0]?.width ?? 34) / 2}
+              y={-(draft.floors[0]?.depth ?? 24) / 2}
+              width={draft.floors[0]?.width ?? 34}
+              height={draft.floors[0]?.depth ?? 24}
               className="fill-[var(--is-surface)] stroke-slate-300 dark:stroke-slate-700"
               strokeWidth="0.15"
             />

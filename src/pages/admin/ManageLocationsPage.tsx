@@ -51,19 +51,21 @@ export function ManageLocationsPage() {
             </Badge>
           ))}
         </div>
-        <Select
-          aria-label="Filter by floor"
-          value={floorFilter}
-          onChange={(e) => setFloorFilter(e.target.value)}
-          className="w-56"
-        >
-          <option value="All">All Floors</option>
-          {layout.floors.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </Select>
+        {layout.floors.length > 1 ? (
+          <Select
+            aria-label="Filter by floor"
+            value={floorFilter}
+            onChange={(e) => setFloorFilter(e.target.value)}
+            className="w-56"
+          >
+            <option value="All">All Floors</option>
+            {layout.floors.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
