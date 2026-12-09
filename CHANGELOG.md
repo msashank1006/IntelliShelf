@@ -4,6 +4,15 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0-backend-foundation] - 2026-12-09
+
+### Added
+
+- **Supabase Foundation:** Installed `@supabase/supabase-js` and Supabase CLI (`3.5.0`), configured `supabase/config.toml`, `.env.example`, and typed `Database` schema (`src/types/database.ts`, `src/lib/supabase/client.ts`).
+- **PostgreSQL Schema & RLS (`supabase/migrations/*`):** Normalized 29-table schema, derived `book_availability_summary` view, RLS enabled on every public table, zero-escalation `handle_new_user()` trigger, and atomic row-locked circulation/reservation/layout RPCs.
+- **Storage, Realtime & Seed:** Configured `book-covers`/`library-assets`/`avatars` buckets, `supabase_realtime` publication, and deterministic 1,115-line `supabase/seed.sql`.
+- **Supabase Auth & Services:** Implemented `useAuthStore`, `ProtectedRoute`, wired Auth pages (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/onboarding`), typed Supabase service modules (`src/services/supabase/*`), Edge Functions (`ai-assistant`, `admin-provision-librarian`), and backend docs.
+
 ## [1.1.0-frontend] - 2026-12-09
 
 ### Added & Refined

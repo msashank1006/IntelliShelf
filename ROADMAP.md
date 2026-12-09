@@ -14,10 +14,14 @@
 - [x] **Librarian Portal** (8-item consolidated sidebar with contextual sub-navigation tabs across Dashboard, Book Management, Library Layout & 3D Editor, Students, Circulation, QR Management, Analytics + CSV Export, Settings)
 - [x] **Verification & Documentation** (Vitest unit & integration tests, 34-route Playwright Chromium verification, desktop/tablet/mobile light/dark screenshots, `docs/*`)
 
-## Pending Backend & Production Integration
+## Phase 2 — Supabase Production Backend Implementation
 
-- [ ] Provision Supabase PostgreSQL schema and Row-Level Security policies
-- [ ] Replace demonstration auth forms with Supabase Auth & server-verified role claims
-- [ ] Connect Supabase Realtime subscriptions for live copy availability updates
-- [ ] Connect `/assistant` via `AssistantServiceContract` to a server-side Gemini API proxy
-- [ ] Configure production Vercel deployment after owner approval
+- [x] Normalized PostgreSQL schema & migrations (`supabase/migrations/202612090001_initial_schema.sql`)
+- [x] Row Level Security across all tables, `is_librarian()` enforcement, `search_path` hardening & atomic lending/reservation RPCs (`202612090002`)
+- [x] Storage buckets (`book-covers`, `library-assets`, `avatars`) & Realtime publication (`202612090003`, `202612090004`)
+- [x] Deterministic development seed SQL (`supabase/seed.sql` — 102 titles, 238 physical copies, QR registry, single-floor 3D layout)
+- [x] Supabase Auth integration (`useAuthStore`, `ProtectedRoute`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/onboarding`)
+- [x] Typed Supabase catalog, circulation, layout, personal library, admin analytics, Realtime sync & Edge Functions (`ai-assistant`, `admin-provision-librarian`)
+- [x] Backend documentation (`docs/BACKEND.md`, `DATABASE.md`, `SECURITY.md`, `API.md`, `SUPABASE_SETUP.md`) & service/schema contract tests
+- [ ] Link remote Supabase project credentials (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`), run `npx supabase db push` + seed, and execute live DB integration suite
+- [ ] Configure server-side `GEMINI_API_KEY` Edge secret and verify Vercel production deployment after owner approval

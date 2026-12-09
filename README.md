@@ -7,7 +7,7 @@
 
 IntelliShelf transforms traditional multi-floor libraries into smart digital learning spaces by connecting book discovery and physical copy availability directly to interactive **3D indoor wayfinding**, **QR shelf verification**, and an **AI library assistant interface**.
 
-> **Frontend Demonstration Scope:** All book records (102 titles, 238 physical copies), student accounts, reservations, loans, and assistant responses run locally via persisted Zustand demonstration state. Backend integration with Supabase and a server-side Gemini API proxy is scheduled for the next phase.
+> **Supabase Backend Architecture Ready:** Complete normalized PostgreSQL schema migrations (`supabase/migrations/*`), Row Level Security policies, transactional PL/pgSQL RPCs, Storage buckets, Realtime publication, Deno Edge Functions (`ai-assistant`, `admin-provision-librarian`), deterministic seed (`supabase/seed.sql`), and typed `@supabase/supabase-js` frontend services are implemented. Live remote execution activates when `.env.local` is configured with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ## Key Features
 
@@ -22,6 +22,7 @@ IntelliShelf transforms traditional multi-floor libraries into smart digital lea
 ## Technology Stack
 
 - **UI & Build:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide React
+- **Backend & Security:** Supabase PostgreSQL 17, Supabase Auth, Supabase Realtime, Supabase Storage, Deno Edge Functions, typed SQL schema & PL/pgSQL RPCs
 - **3D & Visualizations:** Three.js, React Three Fiber (`@react-three/fiber`), React Three Drei (`@react-three/drei`), Recharts
 - **Routing, State & Forms:** React Router v7, Zustand (`persist`), React Hook Form, Zod
 - **QR Tooling:** `qrcode`, `html5-qrcode`
@@ -80,11 +81,16 @@ Both the Three.js 3D scene and the A* pathfinding engine read from the same `Lib
 
 ## Known Limitations
 
-- Backend authentication (Supabase Auth), PostgreSQL persistence, Realtime inventory sync, and live Gemini API responses are not yet connected; forms and portals clearly indicate demonstration mode.
+- Applying migrations (`npx supabase db push`), running live RLS integration against PostgreSQL, and invoking Gemini require a configured `.env.local` Supabase project (and `GEMINI_API_KEY` secret set on Edge Functions). Until configured, portals clearly operate in local demonstration mode.
 - Physical device camera scanning cannot be verified in headless Chromium; deterministic QR simulation and file/manual decoding are verified via unit and Playwright tests.
 
 ## Documentation Index
 
+- [Backend Architecture](./docs/BACKEND.md)
+- [PostgreSQL Database Design](./docs/DATABASE.md)
+- [Security & RLS Policies](./docs/SECURITY.md)
+- [RPC & Edge Function APIs](./docs/API.md)
+- [Supabase Setup Guide](./docs/SUPABASE_SETUP.md)
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Frontend Guide](./docs/FRONTEND.md)
 - [3D Navigation & A*](./docs/NAVIGATION.md)
