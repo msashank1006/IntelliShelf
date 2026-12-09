@@ -33,7 +33,7 @@ export function Input({ label, hint, icon, id, className, ...props }: InputProps
         <input
           id={inputId}
           className={cn(
-            'h-10 w-full rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] px-3 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] transition-colors duration-150 focus:border-[#14B8A6] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)] disabled:cursor-not-allowed disabled:opacity-50',
+            'h-10 w-full rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] px-3 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] transition-colors duration-150 focus:border-[#D4A64F] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)] disabled:cursor-not-allowed disabled:opacity-50',
             Boolean(icon) && 'pl-9',
             className,
           )}

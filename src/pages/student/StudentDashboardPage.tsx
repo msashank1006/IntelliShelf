@@ -36,16 +36,16 @@ const RANK_STYLES: Array<{
   coverAccent: string
   coverSecondary: string
 }> = [
-  { numeral: '#7C3AED', coverAccent: '#4C1D95', coverSecondary: '#7C3AED' }, // 1. Purple
-  { numeral: '#0284C7', coverAccent: '#075985', coverSecondary: '#0EA5E9' }, // 2. Ocean blue
-  { numeral: '#EAB308', coverAccent: '#B45309', coverSecondary: '#F59E0B' }, // 3. Golden yellow
-  { numeral: '#10B981', coverAccent: '#065F46', coverSecondary: '#10B981' }, // 4. Emerald green
-  { numeral: '#F97316', coverAccent: '#9A3412', coverSecondary: '#FB923C' }, // 5. Coral
-  { numeral: '#F43F5E', coverAccent: '#9F1239', coverSecondary: '#F43F5E' }, // 6. Crimson Rose
-  { numeral: '#4F46E5', coverAccent: '#312E81', coverSecondary: '#6366F1' }, // 7. Indigo
-  { numeral: '#14B8A6', coverAccent: '#0F766E', coverSecondary: '#14B8A6' }, // 8. Teal
-  { numeral: '#EC4899', coverAccent: '#831843', coverSecondary: '#EC4899' }, // 9. Pink
-  { numeral: '#06B6D4', coverAccent: '#155E75', coverSecondary: '#06B6D4' }, // 10. Cyan
+  { numeral: '#7C3AED', coverAccent: '#4C1D95', coverSecondary: '#7C3AED' }, // 1. Rich Purple
+  { numeral: '#0284C7', coverAccent: '#075985', coverSecondary: '#0284C7' }, // 2. Ocean Blue
+  { numeral: '#EAB308', coverAccent: '#B45309', coverSecondary: '#EAB308' }, // 3. Golden Yellow
+  { numeral: '#10B981', coverAccent: '#065F46', coverSecondary: '#10B981' }, // 4. Emerald Green
+  { numeral: '#EA580C', coverAccent: '#9A3412', coverSecondary: '#EA580C' }, // 5. Burnt Orange
+  { numeral: '#DC2626', coverAccent: '#991B1B', coverSecondary: '#DC2626' }, // 6. Ruby Red
+  { numeral: '#4F46E5', coverAccent: '#312E81', coverSecondary: '#4F46E5' }, // 7. Indigo
+  { numeral: '#E11D48', coverAccent: '#9F1239', coverSecondary: '#E11D48' }, // 8. Rose
+  { numeral: '#0D9488', coverAccent: '#115E59', coverSecondary: '#14B8A6' }, // 9. Turquoise
+  { numeral: '#B45309', coverAccent: '#78350F', coverSecondary: '#D4A64F' }, // 10. Bronze Gold
 ]
 
 const DISCOVER_SUBJECTS: Array<{
@@ -179,33 +179,53 @@ export function StudentDashboardPage() {
       {/* Contextual Dashboard Sub-Navigation (Overview / Continue Reading / Discover Collections) */}
       <DashboardSubNav />
 
-      {/* Personalized Welcome Header — Oxford Blue & Warm Ivory Surface */}
-      <div className="oxford-ambient flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface)] px-5 py-4 shadow-[var(--is-shadow-sm)]">
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-[#0F766E] uppercase dark:text-[#2DD4BF]">
-            My Dashboard ·{' '}
-            {authStudentProfile?.department ?? activeStudent?.department ?? 'Academic Library'}
-          </p>
-          <h1 className="font-display text-2xl font-extrabold text-[var(--is-text)] sm:text-3xl">
-            Welcome back,{' '}
-            {(authProfile?.full_name ?? activeStudent?.name ?? 'Student').split(' ')[0]}
-          </h1>
+      {/* Personalized Welcome Banner — Photorealistic Forest Green Library Hero */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#1E4F3D] bg-[#0B3528] px-6 py-6 text-[#F5EDDF] shadow-[var(--is-shadow-md)] sm:px-8 sm:py-7">
+        <img
+          src="/images/welcome-library-banner.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55 select-none"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B3528] via-[#0B3528]/85 to-[#0B3528]/40"
+        />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-xl space-y-1">
+            <p className="text-xs font-semibold tracking-wider text-[#E1B86A] uppercase">
+              My Dashboard ·{' '}
+              {authStudentProfile?.department ?? activeStudent?.department ?? 'Academic Library'}
+            </p>
+            <h1 className="font-[family-name:var(--font-editorial)] text-2xl font-bold tracking-tight text-[#F5EDDF] sm:text-3xl">
+              Welcome back,{' '}
+              {(authProfile?.full_name ?? activeStudent?.name ?? 'Student').split(' ')[0]}
+            </h1>
+            <p className="text-xs text-[#D4DFD5] sm:text-sm">
+              Discover curated titles, track active reading progress, and navigate straight to your
+              shelf.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link to="/student/scan">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-[#D4A64F]/50 bg-[#0B3528]/70 text-[#F5EDDF] backdrop-blur-xs hover:border-[#E1B86A] hover:bg-[#124B39]"
+              >
+                <QrCode className="h-4 w-4 text-[#E1B86A]" aria-hidden="true" />
+                <span>Scan QR</span>
+              </Button>
+            </Link>
+            <Link to="/navigate">
+              <Button variant="secondary" size="sm">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>3D Navigator</span>
+              </Button>
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/student/scan">
-            <Button variant="outline" size="sm">
-              <QrCode className="h-4 w-4 text-brand-teal" aria-hidden="true" />
-              <span>Scan QR</span>
-            </Button>
-          </Link>
-          <Link to="/navigate">
-            <Button variant="primary" size="sm">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              <span>3D Navigator</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
+      </section>
 
       {/* Main Split: Book-Centric Center + Dedicated Right-Hand Recommendation Panel */}
       <div className="grid gap-7 xl:grid-cols-12">
@@ -248,7 +268,7 @@ export function StudentDashboardPage() {
                       className={cn(
                         'h-2 cursor-pointer rounded-full transition-all',
                         activeSlideIndex === dot
-                          ? 'w-5 bg-brand-blue dark:bg-brand-cyan'
+                          ? 'w-5 bg-[#0B3528] dark:bg-[#E1B86A]'
                           : 'w-2 bg-[var(--is-border-strong)] hover:bg-[var(--is-text-muted)]',
                       )}
                     />
@@ -296,21 +316,21 @@ export function StudentDashboardPage() {
                       isTwoDigit ? 'w-52 sm:w-56' : 'w-44 sm:w-48',
                     )}
                   >
-                    {/* Editorial Cover + 70-90% Height Oversized Rank Numeral */}
+                    {/* Editorial Cover + Oversized 130-180px Colorful Rank Numeral */}
                     <div
                       className={cn(
-                        'relative flex items-end pt-1',
-                        isTwoDigit ? 'pl-16 sm:pl-18' : 'pl-11 sm:pl-12',
+                        'relative flex items-end pt-2',
+                        isTwoDigit ? 'pl-18 sm:pl-20' : 'pl-12 sm:pl-14',
                       )}
                     >
                       <span
                         aria-label={`Rank ${idx + 1}`}
                         style={{ color: rankStyle.numeral }}
                         className={cn(
-                          'pointer-events-none absolute bottom-0 left-0 z-0 font-display leading-[0.76] font-black select-none drop-shadow-[0_3px_10px_rgba(15,23,42,0.16)]',
+                          'pointer-events-none absolute bottom-0 left-0 z-0 font-display leading-[0.74] font-black select-none drop-shadow-[0_4px_12px_rgba(11,53,40,0.22)]',
                           isTwoDigit
-                            ? 'text-[116px] tracking-[-0.09em] sm:text-[128px]'
-                            : 'text-[138px] tracking-tighter sm:text-[156px]',
+                            ? 'text-[118px] tracking-[-0.09em] sm:text-[146px]'
+                            : 'text-[142px] tracking-tighter sm:text-[176px]',
                         )}
                       >
                         {idx + 1}
@@ -698,7 +718,7 @@ export function StudentDashboardPage() {
               </div>
               <Link
                 to="/student/library?tab=reservations"
-                className="text-xs font-semibold text-brand-blue hover:underline"
+                className="text-xs font-semibold text-brand-blue hover:underline dark:text-[#E1B86A]"
               >
                 Manage
               </Link>
@@ -742,7 +762,10 @@ export function StudentDashboardPage() {
             </Link>
             <Link to="/student/scan">
               <Card interactive className="flex items-center gap-2.5 p-3.5">
-                <QrCode className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <QrCode
+                  className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
+                  aria-hidden="true"
+                />
                 <span className="text-xs font-semibold text-[var(--is-text)]">QR Scanner</span>
               </Card>
             </Link>

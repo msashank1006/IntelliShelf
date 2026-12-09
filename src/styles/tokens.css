@@ -1,66 +1,69 @@
 :root {
-  /* Core Oxford Blue 60:30:10 Academic Palette */
-  --is-navy: #182b49;
-  --is-ivory: #f0ede5;
-  --is-blue: #182b49;
-  --is-teal: #14b8a6;
-  --is-teal-text: #0f766e;
-  --is-cyan: #2dd4bf;
-  --is-light-bg: #f5f3ee;
-  --is-dark-bg: #0b1424;
-  --is-sidebar: #182b49;
+  /* Core Emerald Academia 60:30:10 Palette */
+  --is-navy: #0b3528;
+  --is-emerald: #0b3528;
+  --is-ivory: #f5eddf;
+  --is-blue: #0b3528;
+  --is-gold: #d4a64f;
+  --is-gold-accessible: #8c651c;
+  --is-teal: #1d6b52;
+  --is-cyan: #d4a64f;
+  --is-light-bg: #f5eddf;
+  --is-dark-bg: #091c16;
+  --is-sidebar: #0b3528;
   --is-success: #16a34a;
   --is-warning: #d97706;
   --is-error: #dc2626;
 
-  /* Semantic Surface & Text Tokens (Light — Warm Ivory & Crisp White) */
-  --is-bg: #f5f3ee;
-  --is-surface: #ffffff;
-  --is-surface-muted: #f0ede5;
-  --is-surface-soft: #eae5da;
-  --is-surface-tint: #ebf5f4;
-  --is-text: #182b49;
-  --is-text-secondary: #334766;
-  --is-text-muted: #55667e;
-  --is-border: #dedcd5;
-  --is-border-strong: #c8c5bc;
+  /* Semantic Surface & Text Tokens (Light — Warm Academic Ivory) */
+  --is-bg: #f5eddf;
+  --is-surface: #fff9ef;
+  --is-surface-muted: #ede3d1;
+  --is-surface-soft: #e6dac4;
+  --is-surface-tint: #edf2eb;
+  --is-text: #172b23;
+  --is-text-secondary: #374a41;
+  --is-text-muted: #657068;
+  --is-border: #ddd0b8;
+  --is-border-strong: #c8b89b;
 
-  --is-ring: rgba(20, 184, 166, 0.35);
+  --is-ring: rgba(212, 166, 79, 0.45);
   --is-ambient-radial: radial-gradient(
-    ellipse 80% 60% at 80% 0%,
-    rgba(20, 184, 166, 0.14) 0%,
-    rgba(24, 43, 73, 0.06) 45%,
-    transparent 75%
+    ellipse 80% 60% at 85% 0%,
+    rgba(212, 166, 79, 0.16) 0%,
+    rgba(11, 53, 40, 0.08) 48%,
+    transparent 78%
   );
-  --is-shadow-sm: 0 1px 2px 0 rgba(24, 43, 73, 0.05), 0 1px 3px 0 rgba(24, 43, 73, 0.04);
-  --is-shadow-md: 0 14px 30px -8px rgba(24, 43, 73, 0.12), 0 4px 10px -2px rgba(24, 43, 73, 0.05);
+  --is-shadow-sm: 0 1px 2px 0 rgba(23, 43, 35, 0.06), 0 1px 3px 0 rgba(23, 43, 35, 0.04);
+  --is-shadow-md: 0 14px 30px -8px rgba(23, 43, 35, 0.12), 0 4px 10px -2px rgba(23, 43, 35, 0.05);
 
   color-scheme: light;
 }
 
 .dark {
-  /* Semantic Surface & Text Tokens (Dark — Layered Oxford Night) */
-  --is-bg: #0b1424;
-  --is-surface: #142238;
-  --is-surface-muted: #1b2d4a;
-  --is-surface-soft: #1f3352;
-  --is-surface-tint: #132c3d;
-  --is-text: #f0ede5;
-  --is-text-secondary: #d5d0c5;
-  --is-text-muted: #98a9c0;
-  --is-border: #2b405a;
-  --is-border-strong: #3b5678;
+  /* Semantic Surface & Text Tokens (Dark — Deep Forest Study) */
+  --is-bg: #091c16;
+  --is-surface: #17382b;
+  --is-surface-muted: #102a21;
+  --is-surface-soft: #133126;
+  --is-surface-tint: #0f2c22;
+  --is-text: #f5eddf;
+  --is-text-secondary: #d4dfd5;
+  --is-text-muted: #b5c4b7;
+  --is-border: #345044;
+  --is-border-strong: #46695a;
 
-  --is-teal-text: #2dd4bf;
-  --is-ring: rgba(45, 212, 191, 0.4);
+  --is-gold: #e1b86a;
+  --is-gold-accessible: #e1b86a;
+  --is-ring: rgba(225, 184, 106, 0.42);
   --is-ambient-radial: radial-gradient(
-    ellipse 80% 60% at 80% 0%,
-    rgba(20, 184, 166, 0.2) 0%,
-    rgba(24, 43, 73, 0.35) 50%,
+    ellipse 80% 60% at 85% 0%,
+    rgba(225, 184, 106, 0.18) 0%,
+    rgba(11, 53, 40, 0.45) 50%,
     transparent 80%
   );
-  --is-shadow-sm: 0 1px 2px 0 rgba(4, 9, 20, 0.55);
-  --is-shadow-md: 0 16px 34px -6px rgba(4, 9, 20, 0.72), 0 4px 10px -2px rgba(4, 9, 20, 0.45);
+  --is-shadow-sm: 0 1px 2px 0 rgba(4, 14, 10, 0.55);
+  --is-shadow-md: 0 16px 34px -6px rgba(4, 14, 10, 0.72), 0 4px 10px -2px rgba(4, 14, 10, 0.45);
 
   color-scheme: dark;
 }

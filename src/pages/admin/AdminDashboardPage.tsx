@@ -141,7 +141,9 @@ export function AdminDashboardPage() {
         </Card>
         <Card className="p-4">
           <span className="text-xs text-[var(--is-text-muted)]">Borrowed Copies</span>
-          <p className="mt-1 font-display text-2xl font-bold text-brand-blue">{metrics.borrowed}</p>
+          <p className="mt-1 font-display text-2xl font-bold text-brand-blue dark:text-[#E1B86A]">
+            {metrics.borrowed}
+          </p>
         </Card>
         <Card className="p-4">
           <span className="text-xs text-[var(--is-text-muted)]">Reserved Copies</span>
@@ -170,7 +172,7 @@ export function AdminDashboardPage() {
                 <Tooltip />
                 <Bar
                   dataKey="titles"
-                  fill="#14B8A6"
+                  fill="#D4A64F"
                   radius={[6, 6, 0, 0]}
                   isAnimationActive={false}
                 />
@@ -213,7 +215,10 @@ export function AdminDashboardPage() {
             <h2 className="font-display text-base font-bold text-[var(--is-text)]">
               Recent Circulation Activity
             </h2>
-            <Link to="/admin/transactions" className="text-xs font-semibold text-brand-blue">
+            <Link
+              to="/admin/transactions"
+              className="text-xs font-semibold text-brand-blue hover:underline dark:text-[#E1B86A]"
+            >
               View all →
             </Link>
           </div>
@@ -257,7 +262,10 @@ export function AdminDashboardPage() {
             <Link to="/admin/books">
               <Button variant="outline" size="sm" className="w-full justify-between">
                 <span className="flex items-center gap-2">
-                  <BookOpen className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                  <BookOpen
+                    className="h-3.5 w-3.5 text-brand-blue dark:text-[#E1B86A]"
+                    aria-hidden="true"
+                  />
                   <span>Manage Books</span>
                 </span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

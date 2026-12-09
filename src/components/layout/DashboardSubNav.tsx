@@ -63,7 +63,7 @@ export function DashboardSubNav({
               cn(
                 'inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-xs',
                 isActive
-                  ? 'bg-brand-navy text-white shadow-xs dark:bg-brand-blue'
+                  ? 'bg-[#0B3528] text-[#F5EDDF] shadow-xs dark:bg-[#D4A64F] dark:text-[#0B3528]'
                   : 'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
               )
             }

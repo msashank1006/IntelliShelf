@@ -155,16 +155,27 @@ export function PortalLayout({
 
   return (
     <div className="flex min-h-screen overflow-x-clip bg-[var(--is-bg)] text-[var(--is-text)]">
-      {/* Desktop Compact Expandable Sidebar */}
+      {/* Desktop Compact Expandable Sidebar (Sticky Forest Green #0B3528) */}
       <aside
         aria-label={`${portalTitle} navigation`}
         className={cn(
-          'hidden shrink-0 flex-col justify-between border-r border-[#2B405A] bg-[#182B49] text-[#F0EDE5] transition-[width] duration-200 lg:flex',
+          'relative hidden h-screen shrink-0 flex-col justify-between overflow-hidden border-r border-[#1E4F3D] bg-[#0B3528] text-[#F5EDDF] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex',
           collapsed ? 'w-[74px]' : 'w-60',
         )}
       >
-        <div>
-          <div className="flex h-16 items-center justify-between border-b border-[#2B405A] px-3.5">
+        {/* Subtle Architectural Arch Illustration anchored inside expanded sidebar bottom */}
+        {!collapsed ? (
+          <img
+            src="/images/sidebar-arch-crest.jpg"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-56 w-full object-cover opacity-[0.14] mix-blend-lighten select-none"
+          />
+        ) : null}
+
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#1E4F3D] px-3.5">
             <Link to="/" className="overflow-hidden" aria-label="IntelliShelf Home">
               <BrandMark variant={collapsed ? 'compact' : 'full'} tone="dark" />
             </Link>
@@ -173,7 +184,7 @@ export function PortalLayout({
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="cursor-pointer rounded-lg p-1.5 text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]"
+              className="cursor-pointer rounded-lg p-1.5 text-[#B5C4B7] hover:bg-white/10 hover:text-[#F5EDDF]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -183,7 +194,10 @@ export function PortalLayout({
             </button>
           </div>
 
-          <nav aria-label="Primary sidebar links" className="space-y-1 p-2.5">
+          <nav
+            aria-label="Primary sidebar links"
+            className="my-auto space-y-1.5 overflow-y-auto p-2.5"
+          >
             {navItems.map((item) => {
               const Icon = item.icon
               const hasChildren = Boolean(item.children && item.children.length > 0)
@@ -209,8 +223,8 @@ export function PortalLayout({
                         return cn(
                           'group relative flex flex-1 items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                           active
-                            ? 'bg-[#14B8A6]/18 text-[#2DD4BF]'
-                            : 'text-[#D5D0C5] hover:bg-white/10 hover:text-[#F0EDE5]',
+                            ? 'bg-[#D4A64F]/18 text-[#E1B86A]'
+                            : 'text-[#D4DFD5] hover:bg-white/10 hover:text-[#F5EDDF]',
                           collapsed && 'justify-center px-2',
                           hasChildren && !collapsed && 'pr-9',
                         )
@@ -223,7 +237,7 @@ export function PortalLayout({
                             {active ? (
                               <span
                                 aria-hidden="true"
-                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#14B8A6]"
+                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#D4A64F]"
                               />
                             ) : null}
                             <span className="flex items-center gap-3">
@@ -246,7 +260,7 @@ export function PortalLayout({
                         }
                         aria-expanded={isExpanded}
                         aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${item.label} sub-navigation`}
-                        className="absolute right-2 cursor-pointer rounded-md p-1 text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]"
+                        className="absolute right-2 cursor-pointer rounded-md p-1 text-[#B5C4B7] hover:bg-white/10 hover:text-[#F5EDDF]"
                       >
                         <ChevronDown
                           className={cn(
@@ -263,7 +277,7 @@ export function PortalLayout({
                     <div
                       role="region"
                       aria-label={`${item.label} sub-navigation`}
-                      className="ml-4 space-y-0.5 border-l border-[#2B405A] pl-3"
+                      className="ml-4 space-y-0.5 border-l border-[#1E4F3D] pl-3"
                     >
                       {item.children!.map((child) => (
                         <NavLink
@@ -274,8 +288,8 @@ export function PortalLayout({
                             cn(
                               'block rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
                               isActive
-                                ? 'bg-[#14B8A6]/18 font-semibold text-[#2DD4BF]'
-                                : 'text-[#98A9C0] hover:bg-white/10 hover:text-[#F0EDE5]',
+                                ? 'bg-[#D4A64F]/18 font-semibold text-[#E1B86A]'
+                                : 'text-[#B5C4B7] hover:bg-white/10 hover:text-[#F5EDDF]',
                             )
                           }
                         >
@@ -291,7 +305,7 @@ export function PortalLayout({
         </div>
 
         {/* Bottom Sidebar: Settings, Profile Avatar & Logout */}
-        <div className="space-y-1.5 border-t border-[#2B405A] p-2.5">
+        <div className="relative z-10 space-y-1.5 border-t border-[#1E4F3D] p-2.5">
           {bottomNavItem ? (
             <NavLink
               to={bottomNavItem.to}
@@ -301,8 +315,8 @@ export function PortalLayout({
                 cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-[#14B8A6]/18 text-[#2DD4BF]'
-                    : 'text-[#D5D0C5] hover:bg-white/10 hover:text-[#F0EDE5]',
+                    ? 'bg-[#D4A64F]/18 text-[#E1B86A]'
+                    : 'text-[#D4DFD5] hover:bg-white/10 hover:text-[#F5EDDF]',
                   collapsed && 'justify-center px-2',
                 )
               }
@@ -320,17 +334,17 @@ export function PortalLayout({
                 : 'Librarian Profile'
             }
             className={cn(
-              'flex items-center gap-2.5 rounded-xl bg-white/8 p-2 transition-colors hover:bg-white/14',
+              'flex items-center gap-2.5 rounded-xl bg-white/10 p-2 backdrop-blur-xs transition-colors hover:bg-white/16',
               collapsed && 'justify-center',
             )}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#14B8A6] text-xs font-bold text-[#0B1424]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4A64F] text-xs font-bold text-[#0B3528]">
               {displayName.slice(0, 1)}
             </span>
             {!collapsed ? (
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#F0EDE5]">{displayName}</p>
-                <p className="truncate text-[10px] text-[#98A9C0]">{displayCode}</p>
+                <p className="truncate text-xs font-semibold text-[#F5EDDF]">{displayName}</p>
+                <p className="truncate text-[10px] text-[#B5C4B7]">{displayCode}</p>
               </div>
             ) : null}
           </Link>
@@ -341,7 +355,7 @@ export function PortalLayout({
             aria-label="Logout"
             onClick={(e) => void handleLogout(e)}
             className={cn(
-              'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#98A9C0] hover:bg-white/10 hover:text-rose-300',
+              'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#B5C4B7] hover:bg-white/10 hover:text-rose-300',
               collapsed && 'justify-center px-2',
             )}
           >
@@ -353,14 +367,14 @@ export function PortalLayout({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--is-border)] bg-[var(--is-surface)]/95 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#1E4F3D] bg-[#0B3528] px-4 text-[#F5EDDF] shadow-sm sm:px-6">
           <div className="flex items-center gap-2.5">
             {portalKind === 'librarian' ? (
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-label="Open portal navigation"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text)] lg:hidden"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#285A48] bg-white/10 text-[#F5EDDF] lg:hidden"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -370,8 +384,8 @@ export function PortalLayout({
               </Link>
             )}
             <div className="hidden sm:block">
-              <p className="font-display text-sm font-bold text-[var(--is-text)]">{portalTitle}</p>
-              <p className="text-[11px] text-[var(--is-text-muted)]">
+              <p className="font-display text-sm font-bold text-[#F5EDDF]">{portalTitle}</p>
+              <p className="text-[11px] text-[#B5C4B7]">
                 {supabaseReady
                   ? backendSyncStatus === 'syncing'
                     ? 'Supabase PostgreSQL · Syncing...'
@@ -386,7 +400,7 @@ export function PortalLayout({
           <form onSubmit={handleSearch} className="hidden max-w-md flex-1 md:block">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--is-text-muted)]"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#B5C4B7]"
                 aria-hidden="true"
               />
               <input
@@ -395,7 +409,7 @@ export function PortalLayout({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search books, authors, ISBN, or subjects..."
                 aria-label="Global portal book search"
-                className="h-9 w-full rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] pr-3 pl-9 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-[#14B8A6] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
+                className="h-9 w-full rounded-xl border border-[#285A48] bg-white/10 pr-3 pl-9 text-sm text-[#F5EDDF] placeholder:text-[#B5C4B7] focus:border-[#D4A64F] focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-[#D4A64F]/40"
               />
             </div>
           </form>
@@ -407,14 +421,14 @@ export function PortalLayout({
                 <Link
                   to="/student/scan"
                   aria-label="QR Scanner"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-brand-teal"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#285A48] bg-white/10 text-[#E1B86A]"
                 >
                   <QrCode className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/assistant"
                   aria-label="AI Assistant"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-brand-blue dark:text-brand-cyan"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#285A48] bg-white/10 text-[#F5EDDF]"
                 >
                   <Bot className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -431,11 +445,11 @@ export function PortalLayout({
                 }}
                 aria-expanded={notificationsOpen}
                 aria-label={`Notifications (${unreadCount} unread)`}
-                className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--is-border)] bg-[var(--is-surface)] text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)]"
+                className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#285A48] bg-white/10 text-[#F5EDDF] hover:bg-white/15"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A64F] px-1 text-[10px] font-bold text-[#0B3528]">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -503,7 +517,7 @@ export function PortalLayout({
               ) : null}
             </div>
 
-            <ThemeToggle />
+            <ThemeToggle tone="emerald" />
 
             {/* Profile Dropdown Menu */}
             <div ref={profileRef} className="relative">
@@ -515,9 +529,9 @@ export function PortalLayout({
                 }}
                 aria-expanded={profileMenuOpen}
                 aria-label="Profile menu"
-                className="hidden cursor-pointer items-center gap-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--is-text)] hover:border-[var(--is-border-strong)] sm:inline-flex"
+                className="hidden cursor-pointer items-center gap-2 rounded-xl border border-[#285A48] bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-[#F5EDDF] hover:bg-white/15 sm:inline-flex"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-[11px] font-bold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D4A64F] text-[11px] font-bold text-[#0B3528]">
                   {displayName.slice(0, 1)}
                 </span>
                 <span className="max-w-24 truncate">{displayName.split(' ')[0]}</span>
@@ -562,7 +576,10 @@ export function PortalLayout({
                         {portalKind === 'student' ? (
                           <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
                         ) : (
-                          <UserRound className="h-3.5 w-3.5 text-brand-blue" aria-hidden="true" />
+                          <UserRound
+                            className="h-3.5 w-3.5 text-brand-blue dark:text-[#E1B86A]"
+                            aria-hidden="true"
+                          />
                         )}
                         <span>
                           {portalKind === 'student'
@@ -688,7 +705,10 @@ export function PortalLayout({
                 onClick={() => setMoreSheetOpen(false)}
                 className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
               >
-                <BookOpen className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <BookOpen
+                  className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
+                  aria-hidden="true"
+                />
                 <span>Continue Reading</span>
               </Link>
               <Link
@@ -704,7 +724,10 @@ export function PortalLayout({
                 onClick={() => setMoreSheetOpen(false)}
                 className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
               >
-                <BookOpen className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <BookOpen
+                  className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
+                  aria-hidden="true"
+                />
                 <span>Recommendations</span>
               </Link>
               <Link

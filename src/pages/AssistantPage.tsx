@@ -539,7 +539,7 @@ export function AssistantPage() {
                     <div
                       className={`max-w-2xl space-y-3 rounded-2xl px-4 py-3 text-sm ${
                         isUser
-                          ? 'bg-[#182B49] text-[#F0EDE5] dark:bg-[#14B8A6] dark:text-[#0B1424]'
+                          ? 'bg-[#0B3528] text-[#F5EDDF] dark:bg-[#E1B86A] dark:text-[#091C16]'
                           : 'border border-[var(--is-border)] bg-[var(--is-surface-muted)] text-[var(--is-text)]'
                       }`}
                     >
@@ -666,7 +666,7 @@ export function AssistantPage() {
                       <div
                         className={`flex flex-wrap items-center justify-between gap-2 text-[10px] ${
                           isUser
-                            ? 'text-[#F0EDE5]/80 dark:text-[#0B1424]/75'
+                            ? 'text-[#F5EDDF]/80 dark:text-[#091C16]/75'
                             : 'text-[var(--is-text-muted)]'
                         }`}
                       >
@@ -721,7 +721,7 @@ export function AssistantPage() {
                     </div>
 
                     {isUser ? (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#182B49]/12 text-[#182B49] dark:bg-[#14B8A6]/20 dark:text-[#2DD4BF]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0B3528]/12 text-[#0B3528] dark:bg-[#E1B86A]/20 dark:text-[#E1B86A]">
                         <UserRound className="h-4 w-4" aria-hidden="true" />
                       </span>
                     ) : null}
@@ -771,7 +771,7 @@ export function AssistantPage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about books, subjects, availability, shelves, loans, or Telugu-English queries..."
                 aria-label="Assistant message input"
-                className="h-11 flex-1 rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] px-4 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-[#14B8A6] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
+                className="h-11 flex-1 rounded-xl border border-[var(--is-border)] bg-[var(--is-bg)] px-4 text-sm text-[var(--is-text)] placeholder:text-[var(--is-text-muted)] focus:border-[#D4A64F] focus:outline-none focus:ring-2 focus:ring-[var(--is-ring)]"
               />
               <Button type="submit" variant="primary" size="lg" disabled={isLoading}>
                 <Send className="h-4 w-4" aria-hidden="true" />

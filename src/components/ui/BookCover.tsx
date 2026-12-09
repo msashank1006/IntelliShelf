@@ -17,10 +17,17 @@ export interface BookCoverProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<BookCoverProps['size']>, string> = {
-  xs: 'w-11 h-16 rounded-md p-1.5',
-  sm: 'w-16 h-24 rounded-lg p-2',
-  md: 'w-full aspect-[3/4] rounded-xl p-4',
-  lg: 'w-full max-w-[260px] aspect-[3/4] rounded-2xl p-5',
+  xs: 'w-11 h-16 rounded-md',
+  sm: 'w-16 h-24 rounded-lg',
+  md: 'w-full aspect-[3/4] rounded-xl',
+  lg: 'w-full max-w-[260px] aspect-[3/4] rounded-2xl',
+}
+
+const FALLBACK_PADDING_CLASSES: Record<NonNullable<BookCoverProps['size']>, string> = {
+  xs: 'p-1.5',
+  sm: 'p-2',
+  md: 'p-4',
+  lg: 'p-5',
 }
 
 function getMotifByTitle(title: string, explicit?: CoverMotif): CoverMotif {
@@ -60,9 +67,8 @@ export function BookCover({
     return (
       <div
         className={cn(
-          'relative shrink-0 overflow-hidden bg-slate-900 shadow-md select-none',
+          'relative shrink-0 overflow-hidden bg-[#EDE3D1] shadow-md ring-1 ring-black/10 select-none dark:bg-[#102A21] dark:ring-white/15',
           SIZE_CLASSES[size],
-          'p-0',
           className,
         )}
       >
@@ -84,6 +90,7 @@ export function BookCover({
       className={cn(
         'relative flex shrink-0 flex-col justify-between overflow-hidden text-white shadow-[0_10px_24px_-8px_rgba(15,23,42,0.45)] select-none',
         SIZE_CLASSES[size],
+        FALLBACK_PADDING_CLASSES[size],
         className,
       )}
       style={{

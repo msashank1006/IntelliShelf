@@ -119,7 +119,9 @@ export function AnalyticsPage() {
         </Card>
         <Card className="p-4">
           <span className="text-xs text-[var(--is-text-muted)]">QR Scans Recorded</span>
-          <p className="mt-1 font-display text-2xl font-bold text-brand-blue">{qrScansCount}</p>
+          <p className="mt-1 font-display text-2xl font-bold text-brand-blue dark:text-[#E1B86A]">
+            {qrScansCount}
+          </p>
         </Card>
         <Card className="p-4">
           <span className="text-xs text-[var(--is-text-muted)]">Circulation Records</span>

@@ -11,11 +11,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#182B49] text-[#F0EDE5] shadow-sm hover:bg-[#213B63] active:bg-[#13223B] dark:bg-[#14B8A6] dark:text-[#0B1424] dark:hover:bg-[#2DD4BF]',
+    'bg-[#0B3528] text-[#F5EDDF] shadow-sm hover:bg-[#124B39] active:bg-[#07261C] dark:bg-[#E1B86A] dark:text-[#091C16] dark:hover:bg-[#EACA86]',
   secondary:
-    'bg-[#0F766E] text-white shadow-sm hover:bg-[#0D9488] active:bg-[#115E59] dark:bg-[#14B8A6]/20 dark:text-[#2DD4BF] dark:border dark:border-[#14B8A6]/40 dark:hover:bg-[#14B8A6]/30',
+    'bg-[#D4A64F] text-[#0B3528] font-semibold shadow-sm hover:bg-[#C3953E] active:bg-[#AE8232] dark:bg-[#1D5440] dark:text-[#F5EDDF] dark:border dark:border-[#E1B86A]/45 dark:hover:bg-[#24664E]',
   outline:
-    'border border-[var(--is-border-strong)] bg-[var(--is-surface)] text-[var(--is-text)] hover:border-[#14B8A6]/50 hover:bg-[var(--is-surface-muted)]',
+    'border border-[var(--is-border-strong)] bg-[var(--is-surface)] text-[var(--is-text)] hover:border-[#D4A64F] hover:bg-[var(--is-surface-muted)]',
   ghost:
     'text-[var(--is-text-secondary)] hover:bg-[var(--is-surface-muted)] hover:text-[var(--is-text)]',
 }

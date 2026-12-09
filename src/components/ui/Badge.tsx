@@ -9,9 +9,9 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
   neutral: 'border-[var(--is-border)] bg-[var(--is-surface-muted)] text-[var(--is-text-secondary)]',
-  blue: 'border-[#182B49]/20 bg-[#182B49]/8 text-[#182B49] dark:border-[#2DD4BF]/30 dark:bg-[#182B49]/60 dark:text-[#F0EDE5]',
-  teal: 'border-[#14B8A6]/35 bg-[#14B8A6]/12 text-[#0F766E] dark:border-[#2DD4BF]/35 dark:bg-[#14B8A6]/15 dark:text-[#2DD4BF]',
-  cyan: 'border-[#14B8A6]/30 bg-[#14B8A6]/10 text-[#0F766E] dark:border-[#2DD4BF]/35 dark:bg-[#2DD4BF]/15 dark:text-[#2DD4BF]',
+  blue: 'border-[#0B3528]/25 bg-[#0B3528]/10 text-[#0B3528] dark:border-[#E1B86A]/35 dark:bg-[#102A21] dark:text-[#F5EDDF]',
+  teal: 'border-[#D4A64F]/45 bg-[#D4A64F]/15 text-[#7A5616] dark:border-[#E1B86A]/40 dark:bg-[#E1B86A]/15 dark:text-[#E1B86A]',
+  cyan: 'border-[#D4A64F]/40 bg-[#D4A64F]/12 text-[#7A5616] dark:border-[#E1B86A]/35 dark:bg-[#E1B86A]/15 dark:text-[#E1B86A]',
   success:
     'border-brand-success/30 bg-brand-success/10 text-green-800 dark:border-brand-success/40 dark:bg-brand-success/15 dark:text-green-300',
   warning:

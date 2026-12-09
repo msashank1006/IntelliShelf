@@ -184,7 +184,10 @@ export function LoginPage() {
                 <input type="checkbox" {...register('rememberMe')} className="rounded" />
                 <span>Keep session active</span>
               </label>
-              <Link to="/forgot-password" className="font-medium text-brand-blue hover:underline">
+              <Link
+                to="/forgot-password"
+                className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+              >
                 Forgot password?
               </Link>
             </div>
@@ -235,7 +238,10 @@ export function LoginPage() {
 
         <p className="text-center text-sm text-[var(--is-text-muted)]">
           New student?{' '}
-          <Link to="/register" className="font-medium text-brand-blue hover:underline">
+          <Link
+            to="/register"
+            className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+          >
             Create student account
           </Link>
         </p>
@@ -594,7 +600,10 @@ export function ForgotPasswordPage() {
           </form>
         )}
 
-        <Link to="/login" className="block text-center text-xs font-medium text-brand-blue">
+        <Link
+          to="/login"
+          className="block text-center text-xs font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+        >
           Return to Login
         </Link>
       </Card>
@@ -672,7 +681,7 @@ export function ResetPasswordPage() {
     <Container size="md" className="py-12">
       <Card className="mx-auto max-w-md space-y-5">
         <div className="space-y-2">
-          <KeyRound className="h-5 w-5 text-brand-blue" aria-hidden="true" />
+          <KeyRound className="h-5 w-5 text-brand-blue dark:text-[#E1B86A]" aria-hidden="true" />
           <h1 className="font-display text-2xl font-bold text-[var(--is-text)]">Reset Password</h1>
           <p className="text-sm text-[var(--is-text-muted)]">
             {supabaseReady

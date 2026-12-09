@@ -4,7 +4,11 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Container } from '@/components/layout'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { ErrorBoundary, Skeleton } from '@/components/ui'
-import { LibrarianPortalShell, StudentPortalShell } from '@/layouts/PortalWrappers'
+import {
+  AdaptivePortalLayout,
+  LibrarianPortalShell,
+  StudentPortalShell,
+} from '@/layouts/PortalWrappers'
 import { AboutPage } from '@/pages/AboutPage'
 import { AssistantPage } from '@/pages/AssistantPage'
 import {
@@ -118,9 +122,22 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public + Authentication Routes */}
+        {/* Public Landing & Auth Routes */}
         <Route element={<MainLayout />}>
           <Route index element={<HomePage />} />
+
+          {/* Auth & Onboarding */}
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        {/* Shared Discovery Routes — Persistent Portal Shell when authenticated, Public Shell for guests */}
+        <Route element={<AdaptivePortalLayout />}>
           <Route path="explore" element={<ExplorePage />} />
           <Route path="books/:bookId" element={<BookDetailsPage />} />
           <Route
@@ -133,15 +150,6 @@ export function AppRouter() {
           />
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="about" element={<AboutPage />} />
-
-          {/* Auth & Onboarding */}
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="reset-password" element={<ResetPasswordPage />} />
-          <Route path="onboarding" element={<OnboardingPage />} />
-
-          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         {/* Student Portal (Protected when Supabase Auth is active) */}

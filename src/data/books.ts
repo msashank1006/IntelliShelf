@@ -1,4 +1,12 @@
 import type { Book, BookDifficulty, CoverMotif, SubjectCategory } from '@/types/library'
+import resolvedCoversJson from './resolvedCovers.json'
+
+interface ResolvedCoverRecord {
+  coverUrl?: string
+  isbn?: string
+}
+
+const RESOLVED_COVERS = resolvedCoversJson as Record<string, ResolvedCoverRecord>
 
 interface BookSeed {
   title: string
@@ -989,11 +997,15 @@ export const INITIAL_BOOKS: Book[] = BOOK_SEEDS.map((seed, index) => {
   const palette = BOOK_PALETTES[(index * 5 + seed.subject.length) % BOOK_PALETTES.length]
   const motif = COVER_MOTIFS[(index + seed.title.length) % COVER_MOTIFS.length]
   const seq = String(index + 1).padStart(3, '0')
+  const id = `book-${seq}`
+  const resolved = RESOLVED_COVERS[id]
   return {
-    id: `book-${seq}`,
+    id,
     title: seed.title,
     author: seed.author,
     description: seed.description,
+    isbn: resolved?.isbn,
+    coverUrl: resolved?.coverUrl,
     subject: seed.subject,
     category:
       seed.subject === 'General Reading'

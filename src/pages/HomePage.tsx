@@ -139,9 +139,9 @@ export function HomePage() {
             >
               <Badge variant="teal">AI-Powered Smart Library & 3D Indoor Wayfinding</Badge>
 
-              <h1 className="font-display text-4xl leading-[1.1] font-extrabold tracking-tight text-[var(--is-text)] sm:text-5xl">
+              <h1 className="font-[family-name:var(--font-editorial)] text-4xl leading-[1.12] font-bold tracking-tight text-[var(--is-text)] sm:text-5xl">
                 Find Smarter. Navigate Faster.{' '}
-                <span className="text-[#0F766E] dark:text-[#2DD4BF]">Learn Better.</span>
+                <span className="text-[#8C651C] dark:text-[#E1B86A]">Learn Better.</span>
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-[var(--is-text-muted)] sm:text-lg">

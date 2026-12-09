@@ -11,7 +11,10 @@ import {
   Settings,
   Users,
 } from 'lucide-react'
+import { MainLayout } from '@/components/layout/MainLayout'
+import { env, isSupabaseConfigured } from '@/config/env'
 import { PortalLayout, type PortalNavItem } from '@/layouts/PortalLayout'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 
 /**
@@ -48,7 +51,7 @@ export function StudentPortalShell() {
       portalKind="student"
       navItems={items}
       bottomNavItem={settingsItem}
-      defaultCollapsed
+      defaultCollapsed={false}
     />
   )
 }
@@ -72,4 +75,26 @@ export function LibrarianPortalShell() {
   ]
 
   return <PortalLayout portalTitle="Librarian Portal" portalKind="librarian" navItems={items} />
+}
+
+/**
+ * Keeps the role-appropriate sidebar & header visible on shared routes (/explore, /books/:id,
+ * /navigate, /assistant, /about) when authenticated, while rendering clean public navigation for guests.
+ */
+export function AdaptivePortalLayout() {
+  const supabaseReady = isSupabaseConfigured()
+  const session = useAuthStore((s) => s.session)
+  const user = useAuthStore((s) => s.user)
+  const role = useAuthStore((s) => s.role)
+  const demoRole = useLibraryStore((s) => s.demoRole)
+
+  if (supabaseReady && session && user) {
+    return role === 'librarian' ? <LibrarianPortalShell /> : <StudentPortalShell />
+  }
+
+  if (!supabaseReady && env.enableLocalDemoMode && demoRole !== 'guest') {
+    return demoRole === 'librarian' ? <LibrarianPortalShell /> : <StudentPortalShell />
+  }
+
+  return <MainLayout />
 }

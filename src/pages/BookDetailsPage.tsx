@@ -276,7 +276,7 @@ export function BookDetailsPage() {
             </Card>
             <Card className="p-4">
               <span className="text-xs text-[var(--is-text-muted)]">Borrowed Copies (Demo)</span>
-              <p className="mt-1 font-display text-2xl font-bold text-brand-blue">
+              <p className="mt-1 font-display text-2xl font-bold text-brand-blue dark:text-[#E1B86A]">
                 {availability.borrowedCopies}
               </p>
             </Card>
@@ -349,7 +349,10 @@ export function BookDetailsPage() {
           <Card className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <Layers
+                  className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
+                  aria-hidden="true"
+                />
                 <h2 className="font-display text-base font-semibold text-[var(--is-text)]">
                   Physical Copies ({bookCopies.length})
                 </h2>
