@@ -644,6 +644,22 @@ export function PortalLayout({
                 <span>QR Scanner</span>
               </Link>
               <Link
+                to="/student/dashboard/reading"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <BookOpen className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                <span>Continue Reading</span>
+              </Link>
+              <Link
+                to="/student/dashboard/collections"
+                onClick={() => setMoreSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"
+              >
+                <Compass className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+                <span>Discover Collections</span>
+              </Link>
+              <Link
                 to="/student/recommendations"
                 onClick={() => setMoreSheetOpen(false)}
                 className="flex items-center gap-2.5 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-3 text-xs font-semibold text-[var(--is-text)]"

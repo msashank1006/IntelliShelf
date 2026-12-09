@@ -22,6 +22,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { DashboardSubNav } from '@/components/layout'
 import { Badge, BookCover, Button, Card } from '@/components/ui'
 import { buildContentRecommendations, getBookAvailability } from '@/features/books/catalogUtils'
 import { useLibraryStore } from '@/stores/useLibraryStore'
@@ -172,6 +173,9 @@ export function StudentDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* Contextual Dashboard Sub-Navigation (Overview / Continue Reading / Discover Collections) */}
+      <DashboardSubNav />
+
       {/* Personalized Welcome Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-soft)] px-5 py-4">
         <div>
@@ -421,10 +425,10 @@ export function StudentDashboardPage() {
                 Continue Reading
               </h2>
               <Link
-                to="/student/library"
+                to="/student/dashboard/reading"
                 className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
               >
-                Open My Library →
+                Open Editorial Reading View →
               </Link>
             </div>
 
@@ -512,12 +516,20 @@ export function StudentDashboardPage() {
 
           {/* Discover Subjects with Tasteful Icons */}
           <section aria-labelledby="discover-subjects-heading" className="space-y-3">
-            <h2
-              id="discover-subjects-heading"
-              className="font-display text-lg font-bold text-[var(--is-text)]"
-            >
-              Discover Subjects
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2
+                id="discover-subjects-heading"
+                className="font-display text-lg font-bold text-[var(--is-text)]"
+              >
+                Discover Subjects
+              </h2>
+              <Link
+                to="/student/dashboard/collections"
+                className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
+              >
+                Browse Collections →
+              </Link>
+            </div>
             <div className="flex flex-wrap gap-2">
               {DISCOVER_SUBJECTS.map((entry) => {
                 const Icon = entry.icon
