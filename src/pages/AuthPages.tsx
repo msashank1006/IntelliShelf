@@ -14,7 +14,7 @@ import {
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
-import { GoldenKeyOtpVerification } from '@/components/auth/GoldenKeyOtpVerification'
+import { GoldenKeyOTP } from '@/components/auth/GoldenKeyOTP'
 import { Container } from '@/components/layout'
 import { Badge, BrandMark, Button, Card, Input, Select } from '@/components/ui'
 import { isSupabaseConfigured } from '@/config/env'
@@ -868,7 +868,7 @@ export function VerifyEmailPage() {
         </div>
 
         <Card>
-          <GoldenKeyOtpVerification
+          <GoldenKeyOTP
             email={email}
             codeLength={6}
             initialCooldownSeconds={initialCooldown}
