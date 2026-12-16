@@ -1,15 +1,24 @@
 import { useState } from 'react'
 import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, ConfirmDialog, Input, Select, ThemeToggle } from '@/components/ui'
+import { isSupabaseConfigured } from '@/config/env'
 import { ALL_SUBJECTS } from '@/data/books'
+import { getSupabaseClient } from '@/lib/supabase/client'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
 import type { BookDifficulty, SubjectCategory } from '@/types/library'
 
 /**
- * Page 21 — Student demonstration profile, reading preferences, accessibility, navigation, and reset.
+ * Page 21 — Student academic profile, reading preferences, accessibility, and theme settings.
  */
 export function StudentSettingsPage() {
+  const supabaseReady = isSupabaseConfigured()
+  const authSession = useAuthStore((state) => state.session)
+  const authProfile = useAuthStore((state) => state.profile)
+  const authStudentProfile = useAuthStore((state) => state.studentProfile)
+  const saveOnboarding = useAuthStore((state) => state.saveOnboarding)
+
   const students = useLibraryStore((state) => state.students)
   const activeStudentId = useLibraryStore((state) => state.activeStudentId)
   const settings = useLibraryStore((state) => state.settings)
@@ -19,18 +28,29 @@ export function StudentSettingsPage() {
   const pushToast = useToastStore((state) => state.push)
 
   const student = students.find((s) => s.id === activeStudentId) ?? students[0]
-  const [name, setName] = useState(student?.name ?? 'Student Member')
-  const [department, setDepartment] = useState(
-    student?.department ?? 'Computer Science & Engineering',
-  )
-  const [academicYear, setAcademicYear] = useState(student?.academicYear ?? '2nd Year')
-  const [difficulty, setDifficulty] = useState<BookDifficulty>(
-    student?.preferredDifficulty ?? 'Intermediate',
-  )
+  const [nameDraft, setNameDraft] = useState<string | null>(null)
+  const [departmentDraft, setDepartmentDraft] = useState<string | null>(null)
+  const [academicYearDraft, setAcademicYearDraft] = useState<string | null>(null)
+  const [difficultyDraft, setDifficultyDraft] = useState<BookDifficulty | null>(null)
   const [interests, setInterests] = useState<SubjectCategory[]>(
     student?.interests ?? ['Programming', 'Algorithms'],
   )
+  const [saving, setSaving] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
+
+  const name = nameDraft ?? authProfile?.full_name ?? student?.name ?? 'Student Member'
+  const department =
+    departmentDraft ??
+    authStudentProfile?.department ??
+    student?.department ??
+    'Computer Science & Engineering'
+  const academicYear =
+    academicYearDraft ?? authStudentProfile?.academic_year ?? student?.academicYear ?? '2nd Year'
+  const difficulty: BookDifficulty =
+    difficultyDraft ??
+    authStudentProfile?.preferred_difficulty ??
+    student?.preferredDifficulty ??
+    'Intermediate'
 
   const toggleInterest = (subject: SubjectCategory) => {
     setInterests((prev) =>
@@ -38,14 +58,48 @@ export function StudentSettingsPage() {
     )
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!student) return
+    const nextInterests: SubjectCategory[] = interests.length > 0 ? interests : ['Programming']
+    const trimmedName = name.trim() || student.name
+
+    if (supabaseReady && authSession) {
+      setSaving(true)
+      const supabase = getSupabaseClient()
+      if (supabase && authSession.user) {
+        const { error: nameErr } = await supabase
+          .from('profiles')
+          .update({ full_name: trimmedName })
+          .eq('id', authSession.user.id)
+        if (nameErr) {
+          setSaving(false)
+          pushToast({ title: 'Update failed', description: nameErr.message, tone: 'error' })
+          return
+        }
+      }
+      const res = await saveOnboarding({
+        department,
+        academicYear,
+        interests: nextInterests,
+        preferredDifficulty: difficulty,
+      })
+      setSaving(false)
+      if (!res.ok) {
+        pushToast({
+          title: 'Update failed',
+          description: res.error ?? 'Could not save preferences.',
+          tone: 'error',
+        })
+        return
+      }
+    }
+
     updateStudentProfile(student.id, {
-      name: name.trim() || student.name,
+      name: trimmedName,
       department,
       academicYear,
       preferredDifficulty: difficulty,
-      interests: interests.length > 0 ? interests : ['Programming'],
+      interests: nextInterests,
     })
     pushToast({
       title: 'Profile preferences updated',
@@ -73,12 +127,16 @@ export function StudentSettingsPage() {
             Student Academic Profile
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Display Name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              label="Display Name"
+              value={name}
+              onChange={(e) => setNameDraft(e.target.value)}
+            />
             <Input label="Student Code" value={student.studentCode} disabled />
             <Select
               label="Department"
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
+              onChange={(e) => setDepartmentDraft(e.target.value)}
             >
               <option value="Computer Science & Engineering">Computer Science & Engineering</option>
               <option value="Artificial Intelligence & Data Science">AI & Data Science</option>
@@ -88,7 +146,7 @@ export function StudentSettingsPage() {
             <Select
               label="Academic Year"
               value={academicYear}
-              onChange={(e) => setAcademicYear(e.target.value)}
+              onChange={(e) => setAcademicYearDraft(e.target.value)}
             >
               <option value="1st Year">1st Year</option>
               <option value="2nd Year">2nd Year</option>
@@ -100,7 +158,7 @@ export function StudentSettingsPage() {
           <Select
             label="Preferred Reading Difficulty"
             value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as BookDifficulty)}
+            onChange={(e) => setDifficultyDraft(e.target.value as BookDifficulty)}
           >
             <option value="Beginner">Beginner</option>
             <option value="Intermediate">Intermediate</option>
@@ -131,8 +189,8 @@ export function StudentSettingsPage() {
             </div>
           </div>
 
-          <Button variant="primary" onClick={handleSave}>
-            Save Profile Preferences
+          <Button variant="primary" disabled={saving} onClick={() => void handleSave()}>
+            {saving ? 'Saving...' : 'Save Profile Preferences'}
           </Button>
         </Card>
 
@@ -155,19 +213,21 @@ export function StudentSettingsPage() {
             </label>
           </Card>
 
-          <Card className="space-y-3 border-brand-warning/35">
-            <h2 className="font-display text-base font-bold text-[var(--is-text)]">
-              Reset Demonstration Data
-            </h2>
-            <p className="text-xs text-[var(--is-text-muted)]">
-              Restore all demonstration books, copies, favorites, reservations, layouts, and loans
-              to initial defaults.
-            </p>
-            <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Demo Data</span>
-            </Button>
-          </Card>
+          {!supabaseReady ? (
+            <Card className="space-y-3 border-brand-warning/35">
+              <h2 className="font-display text-base font-bold text-[var(--is-text)]">
+                Reset Demonstration Data
+              </h2>
+              <p className="text-xs text-[var(--is-text-muted)]">
+                Restore all demonstration books, copies, favorites, reservations, layouts, and loans
+                to initial defaults.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset Demo Data</span>
+              </Button>
+            </Card>
+          ) : null}
         </div>
       </div>
 

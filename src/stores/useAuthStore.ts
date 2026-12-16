@@ -6,6 +6,7 @@ import type { AppRole, BookDifficultyDb, Database } from '@/types/database'
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 type StudentProfileRow = Database['public']['Tables']['student_profiles']['Row']
+type LibrarianProfileRow = Database['public']['Tables']['librarian_profiles']['Row']
 
 interface AuthState {
   session: Session | null
@@ -13,6 +14,7 @@ interface AuthState {
   role: AppRole | null
   profile: ProfileRow | null
   studentProfile: StudentProfileRow | null
+  librarianProfile: LibrarianProfileRow | null
   loading: boolean
   initialized: boolean
   signingOut: boolean
@@ -40,6 +42,11 @@ interface AuthState {
     interests: string[]
     preferredDifficulty: BookDifficultyDb
   }) => Promise<{ ok: boolean; error?: string }>
+  updateLibrarianProfile: (params: {
+    fullName: string
+    title: string
+    deskLocation: string
+  }) => Promise<{ ok: boolean; error?: string }>
   signOut: () => Promise<void>
 }
 
@@ -55,6 +62,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   role: null,
   profile: null,
   studentProfile: null,
+  librarianProfile: null,
   loading: false,
   initialized: !isSupabaseConfigured(),
   signingOut: false,
@@ -71,6 +79,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: null,
         profile: null,
         studentProfile: null,
+        librarianProfile: null,
         loading: false,
         initialized: true,
       })
@@ -93,11 +102,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         void supabase.realtime.setAuth(session.access_token).catch(() => undefined)
         const uid = session.user.id
-        const [roleRes, { data: profileRow }, { data: studentRow }] = await Promise.all([
-          supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
-          supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
-          supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
-        ])
+        const [roleRes, { data: profileRow }, { data: studentRow }, { data: librarianRow }] =
+          await Promise.all([
+            supabase.from('user_roles').select('role').eq('user_id', uid).maybeSingle(),
+            supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+            supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
+            supabase.from('librarian_profiles').select('*').eq('user_id', uid).maybeSingle(),
+          ])
 
         let roleData = roleRes.data as { role: AppRole } | null
         if (roleRes.error || !roleData) {
@@ -118,6 +129,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           role: resolvedRole,
           profile: (profileRow as ProfileRow | null) ?? get().profile ?? null,
           studentProfile: (studentRow as StudentProfileRow | null) ?? get().studentProfile ?? null,
+          librarianProfile:
+            resolvedRole === 'librarian'
+              ? ((librarianRow as LibrarianProfileRow | null) ?? get().librarianProfile ?? null)
+              : null,
           loading: false,
           initialized: true,
           signingOut: false,
@@ -339,6 +354,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return { ok: true }
   },
 
+  updateLibrarianProfile: async ({ fullName, title, deskLocation }) => {
+    const supabase = getSupabaseClient()
+    const uid = get().user?.id
+    if (!supabase || !uid) {
+      return { ok: false, error: 'Authenticated librarian session required.' }
+    }
+
+    const [profRes, staffRes] = await Promise.all([
+      supabase.from('profiles').update({ full_name: fullName.trim() }).eq('id', uid),
+      supabase
+        .from('librarian_profiles')
+        .update({ title: title.trim(), desk_location: deskLocation.trim() })
+        .eq('user_id', uid),
+    ])
+
+    if (profRes.error) return { ok: false, error: profRes.error.message }
+    if (staffRes.error) return { ok: false, error: staffRes.error.message }
+
+    await get().refreshIdentity(get().session)
+    return { ok: true }
+  },
+
   signOut: async () => {
     const supabase = getSupabaseClient()
     inFlightToken = null
@@ -350,6 +387,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       role: null,
       profile: null,
       studentProfile: null,
+      librarianProfile: null,
       loading: false,
       error: null,
     })

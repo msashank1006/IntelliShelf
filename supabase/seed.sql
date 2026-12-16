@@ -6,9 +6,9 @@
 begin;
 
 -- 1. Library Settings (Singleton id=1)
-insert into public.library_settings (id, library_name, opening_hours, default_loan_days, max_borrow_limit, max_reservations_limit, default_start_node_key, accessible_route_default, qr_prefix)
-values (1, 'IntelliShelf Central Academic Library (Demo)', 'Mon–Sat · 08:00 AM – 09:00 PM', 14, 4, 3, 'node-f1-entrance', false, 'INTELLISHELF:')
-on conflict (id) do update set library_name = excluded.library_name, opening_hours = excluded.opening_hours, default_loan_days = excluded.default_loan_days, max_borrow_limit = excluded.max_borrow_limit, max_reservations_limit = excluded.max_reservations_limit;
+insert into public.library_settings (id, library_name, opening_hours, default_loan_days, max_borrow_limit, max_reservations_limit, default_start_node_key, accessible_route_default, qr_prefix, daily_overdue_fine_inr)
+values (1, 'IntelliShelf Central Academic Library', 'Mon–Sat · 08:00 AM – 09:00 PM', 14, 3, 3, 'node-f1-entrance', false, 'INTELLISHELF:', 0)
+on conflict (id) do update set library_name = excluded.library_name, opening_hours = excluded.opening_hours, default_loan_days = excluded.default_loan_days, max_borrow_limit = excluded.max_borrow_limit, max_reservations_limit = excluded.max_reservations_limit, daily_overdue_fine_inr = excluded.daily_overdue_fine_inr;
 
 -- 2. Active Library Layout, Floors, Sections, Racks, Shelves, Obstacles, Navigation Graph
 do $$

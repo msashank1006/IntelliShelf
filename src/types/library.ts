@@ -263,11 +263,40 @@ export interface BorrowingTransaction {
   borrowedAt: string
   dueAt: string
   returnedAt: string | null
+  renewalCount?: number
   status: 'borrowed' | 'returned' | 'overdue'
   readingProgress: number
 }
 
-export type NotificationCategory = 'reservation' | 'availability' | 'due-date' | 'announcement'
+export type RenewalRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+export interface RenewalRequest {
+  id: string
+  loanId: string
+  studentId: string
+  bookId: string
+  requestedDays: number
+  reason: string
+  status: RenewalRequestStatus
+  reviewerNote?: string
+  reviewedAt?: string | null
+  createdAt: string
+}
+
+export type LoanReminderType = '5_day' | '1_day' | 'due_date' | 'overdue'
+
+export interface LoanReminder {
+  id: string
+  loanId: string
+  studentId: string
+  reminderType: LoanReminderType
+  scheduledFor: string
+  emailStatus: 'sent' | 'pending' | 'skipped_no_provider' | 'failed'
+  sentAt: string
+}
+
+export type NotificationCategory =
+  'reservation' | 'availability' | 'due-date' | 'announcement' | 'renewal' | 'overdue'
 
 export interface Notification {
   id: string
@@ -295,6 +324,7 @@ export interface LibrarySettings {
   defaultLoanDays: number
   maxBorrowLimit: number
   maxReservationsLimit: number
+  dailyOverdueFineInr?: number
   defaultStartNodeId: string
   accessibleRouteDefault: boolean
   qrPrefix: string

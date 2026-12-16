@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
+  Bell,
   BookOpen,
   Boxes,
   CalendarClock,
@@ -8,6 +9,7 @@ import {
   Compass,
   QrCode,
   Repeat,
+  ShieldCheck,
   TriangleAlert,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -24,6 +26,13 @@ import {
   YAxis,
 } from 'recharts'
 import { Badge, Button, Card, CardHeader, CardTitle } from '@/components/ui'
+import { isSupabaseConfigured } from '@/config/env'
+import { computeLoanMetrics } from '@/features/books/circulationUtils'
+import {
+  fetchLibrarianAnalyticsSummary,
+  type LibrarianAnalyticsSummary,
+} from '@/services/supabase/adminService'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -35,22 +44,67 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 /**
- * Page 22 — Librarian Dashboard summarizing inventory, circulation, subject distribution, and quick actions.
+ * Page 22 — Live Librarian Dashboard backed by PostgreSQL analytics RPC, Realtime sync,
+ * overdue tracking, pending renewal counts, and circulation shortcuts.
  */
 export function AdminDashboardPage() {
+  const supabaseReady = isSupabaseConfigured()
+  const authRole = useAuthStore((state) => state.role)
   const books = useLibraryStore((state) => state.books)
   const copies = useLibraryStore((state) => state.copies)
   const transactions = useLibraryStore((state) => state.transactions)
   const reservations = useLibraryStore((state) => state.reservations)
+  const renewalRequests = useLibraryStore((state) => state.renewalRequests)
   const students = useLibraryStore((state) => state.students)
+  const settings = useLibraryStore((state) => state.settings)
+
+  const [remoteStats, setRemoteStats] = useState<LibrarianAnalyticsSummary | null>(null)
+
+  useEffect(() => {
+    if (!supabaseReady || authRole !== 'librarian') return
+    let active = true
+    void fetchLibrarianAnalyticsSummary()
+      .then((res) => {
+        if (active) setRemoteStats(res)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [supabaseReady, authRole, copies, transactions, reservations, renewalRequests, students])
 
   const metrics = useMemo(() => {
+    if (remoteStats) {
+      return {
+        totalTitles: remoteStats.totalTitles,
+        totalCopies: remoteStats.totalCopies,
+        available: remoteStats.availableCopies,
+        borrowed: remoteStats.borrowedCopies,
+        reserved: remoteStats.reservedCopies,
+        maintenance: remoteStats.maintenanceCopies,
+        missing: copies.filter((c) => c.status === 'missing').length,
+        overdue: remoteStats.overdueLoans,
+        activeStudents: remoteStats.activeStudents,
+        pendingReservations: remoteStats.pendingReservations,
+        pendingRenewals: remoteStats.pendingRenewals,
+        dueTodayLoans: remoteStats.dueTodayLoans,
+        remindersSent: remoteStats.remindersSent,
+        dailyOverdueFineInr: remoteStats.dailyOverdueFineInr,
+      }
+    }
+
     const available = copies.filter((c) => c.status === 'available').length
     const borrowed = copies.filter((c) => c.status === 'borrowed').length
     const reserved = copies.filter((c) => c.status === 'reserved').length
     const maintenance = copies.filter((c) => c.status === 'maintenance').length
     const missing = copies.filter((c) => c.status === 'missing').length
-    const overdue = transactions.filter((t) => t.status === 'overdue').length
+    const dailyFine = settings.dailyOverdueFineInr ?? 0
+    const overdue = transactions.filter(
+      (t) => computeLoanMetrics(t, dailyFine).effectiveStatus === 'overdue',
+    ).length
+    const dueTodayLoans = transactions.filter(
+      (t) => t.status !== 'returned' && computeLoanMetrics(t, dailyFine).daysRemaining === 0,
+    ).length
 
     return {
       totalTitles: books.length,
@@ -62,9 +116,24 @@ export function AdminDashboardPage() {
       missing,
       overdue,
       activeStudents: students.filter((s) => s.status === 'active').length,
-      pendingReservations: reservations.filter((r) => r.status === 'pending').length,
+      pendingReservations: reservations.filter(
+        (r) => r.status === 'pending' || r.status === 'approved' || r.status === 'ready',
+      ).length,
+      pendingRenewals: renewalRequests.filter((rr) => rr.status === 'pending').length,
+      dueTodayLoans,
+      remindersSent: 0,
+      dailyOverdueFineInr: dailyFine,
     }
-  }, [books.length, copies, transactions, students, reservations])
+  }, [
+    remoteStats,
+    books.length,
+    copies,
+    transactions,
+    students,
+    reservations,
+    renewalRequests,
+    settings,
+  ])
 
   const statusChartData = useMemo(
     () => [
@@ -94,20 +163,29 @@ export function AdminDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Badge variant="teal">Librarian Portal · Demonstration Mode</Badge>
+          <Badge variant="teal">
+            {supabaseReady ? 'Librarian Portal · Live PostgreSQL Telemetry' : 'Librarian Portal'}
+          </Badge>
           <h1 className="mt-2 font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">
             Librarian Dashboard
           </h1>
           <p className="text-sm text-[var(--is-text-muted)]">
-            Live calculations from the local demonstration catalog, physical copies, and circulation
-            ledger. Role authorization requires backend integration.
+            Policy: {settings.defaultLoanDays}-day loan period · Max{' '}
+            {Math.min(settings.maxBorrowLimit || 3, 3)} active books/student · ₹
+            {metrics.dailyOverdueFineInr}/day overdue fine
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/transactions">
             <Button variant="primary" size="sm">
               <Repeat className="h-4 w-4" aria-hidden="true" />
-              <span>Issue / Return</span>
+              <span>QR Issue / Return</span>
+            </Button>
+          </Link>
+          <Link to="/admin/notifications">
+            <Button variant="outline" size="sm">
+              <Bell className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]" aria-hidden="true" />
+              <span>Alert Center</span>
             </Button>
           </Link>
           <Link to="/admin/layout">
@@ -120,7 +198,7 @@ export function AdminDashboardPage() {
       </div>
 
       {/* KPI Summary Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         <Card className="p-4">
           <span className="text-xs text-[var(--is-text-muted)]">Book Titles</span>
           <p className="mt-1 font-display text-2xl font-bold text-[var(--is-text)]">
@@ -146,9 +224,15 @@ export function AdminDashboardPage() {
           </p>
         </Card>
         <Card className="p-4">
-          <span className="text-xs text-[var(--is-text-muted)]">Reserved Copies</span>
+          <span className="text-xs text-[var(--is-text-muted)]">Reserved Holds</span>
           <p className="mt-1 font-display text-2xl font-bold text-brand-warning">
-            {metrics.reserved}
+            {metrics.pendingReservations}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <span className="text-xs text-[var(--is-text-muted)]">Pending Renewals</span>
+          <p className="mt-1 font-display text-2xl font-bold text-brand-cyan">
+            {metrics.pendingRenewals}
           </p>
         </Card>
         <Card className="p-4">
@@ -226,6 +310,7 @@ export function AdminDashboardPage() {
             {transactions.slice(0, 5).map((txn) => {
               const bk = books.find((b) => b.id === txn.bookId)
               const stu = students.find((s) => s.id === txn.studentId)
+              const computed = computeLoanMetrics(txn, metrics.dailyOverdueFineInr)
               return (
                 <div
                   key={txn.id}
@@ -239,14 +324,14 @@ export function AdminDashboardPage() {
                   </div>
                   <Badge
                     variant={
-                      txn.status === 'returned'
+                      computed.effectiveStatus === 'returned'
                         ? 'success'
-                        : txn.status === 'overdue'
+                        : computed.effectiveStatus === 'overdue'
                           ? 'error'
                           : 'blue'
                     }
                   >
-                    {txn.status}
+                    {computed.effectiveStatus}
                   </Badge>
                 </div>
               )
@@ -299,15 +384,22 @@ export function AdminDashboardPage() {
               </Button>
             </Link>
           </div>
-          <div className="rounded-xl bg-[var(--is-surface-muted)] p-3 text-xs text-[var(--is-text-muted)]">
+          <div className="space-y-1.5 rounded-xl bg-[var(--is-surface-muted)] p-3 text-xs text-[var(--is-text-muted)]">
             <p className="flex items-center gap-1.5 font-medium text-[var(--is-text)]">
               <CheckCircle2 className="h-3.5 w-3.5 text-brand-success" aria-hidden="true" />
-              <span>{metrics.activeStudents} active demo student accounts</span>
+              <span>{metrics.activeStudents} active student accounts</span>
+            </p>
+            <p className="flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+              <span>
+                {metrics.dueTodayLoans} due today · {metrics.remindersSent} scheduled reminders
+                logged
+              </span>
             </p>
             {metrics.overdue > 0 ? (
-              <p className="mt-1 flex items-center gap-1.5 text-brand-error">
+              <p className="flex items-center gap-1.5 text-brand-error">
                 <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{metrics.overdue} overdue copy requires return follow-up</span>
+                <span>{metrics.overdue} overdue copy requires return follow-up (₹0 fine)</span>
               </p>
             ) : null}
           </div>

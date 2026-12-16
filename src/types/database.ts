@@ -864,6 +864,7 @@ export interface Database {
           default_loan_days: number
           max_borrow_limit: number
           max_reservations_limit: number
+          daily_overdue_fine_inr: number
           default_start_node_key: string
           accessible_route_default: boolean
           qr_prefix: string
@@ -876,6 +877,7 @@ export interface Database {
           default_loan_days?: number
           max_borrow_limit?: number
           max_reservations_limit?: number
+          daily_overdue_fine_inr?: number
           default_start_node_key?: string
           accessible_route_default?: boolean
           qr_prefix?: string
@@ -887,10 +889,79 @@ export interface Database {
           default_loan_days?: number
           max_borrow_limit?: number
           max_reservations_limit?: number
+          daily_overdue_fine_inr?: number
           default_start_node_key?: string
           accessible_route_default?: boolean
           qr_prefix?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      renewal_requests: {
+        Row: {
+          id: string
+          loan_id: string
+          student_id: string
+          book_id: string
+          requested_days: number
+          reason: string
+          status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+          reviewed_by: string | null
+          reviewer_note: string | null
+          reviewed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          loan_id: string
+          student_id: string
+          book_id: string
+          requested_days?: number
+          reason?: string
+          status?: 'pending' | 'approved' | 'rejected' | 'cancelled'
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          status?: 'pending' | 'approved' | 'rejected' | 'cancelled'
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          reviewed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      loan_reminders: {
+        Row: {
+          id: string
+          loan_id: string
+          student_id: string
+          reminder_type: '5_day' | '1_day' | 'due_date' | 'overdue'
+          scheduled_for: string
+          notification_id: string | null
+          email_status: 'sent' | 'pending' | 'skipped_no_provider' | 'failed'
+          email_error: string | null
+          sent_at: string
+        }
+        Insert: {
+          id?: string
+          loan_id: string
+          student_id: string
+          reminder_type: '5_day' | '1_day' | 'due_date' | 'overdue'
+          scheduled_for: string
+          notification_id?: string | null
+          email_status?: 'sent' | 'pending' | 'skipped_no_provider' | 'failed'
+          email_error?: string | null
+          sent_at?: string
+        }
+        Update: {
+          notification_id?: string | null
+          email_status?: 'sent' | 'pending' | 'skipped_no_provider' | 'failed'
+          email_error?: string | null
         }
         Relationships: []
       }
@@ -1022,6 +1093,30 @@ export interface Database {
           score: number
           reason: string
         }[]
+      }
+      return_copy_by_qr: {
+        Args: { p_qr_or_accession: string }
+        Returns: Json
+      }
+      librarian_set_student_status: {
+        Args: { p_student_id: string; p_status: string }
+        Returns: Json
+      }
+      request_loan_renewal: {
+        Args: { p_loan_id: string; p_reason?: string; p_requested_days?: number }
+        Returns: Json
+      }
+      review_renewal_request: {
+        Args: { p_request_id: string; p_decision: string; p_note?: string | null }
+        Returns: Json
+      }
+      process_due_date_reminders_and_overdues: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      send_admin_announcement: {
+        Args: { p_title: string; p_message: string; p_target_student_id?: string | null }
+        Returns: number
       }
       get_librarian_analytics: {
         Args: Record<PropertyKey, never>
