@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Badge, BrandMark, Button, ThemeToggle } from '@/components/ui'
+import { Badge, BrandMark, Button, PageTransition, ThemeToggle } from '@/components/ui'
 import { isSupabaseConfigured } from '@/config/env'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
@@ -160,11 +160,11 @@ export function PortalLayout({
 
   return (
     <div className="flex min-h-screen overflow-x-clip bg-[var(--is-bg)] text-[var(--is-text)]">
-      {/* Desktop Compact Expandable Sidebar (Sticky Forest Green #0B3528) */}
+      {/* Desktop Floating Vertically Centered Sidebar (Forest Green #0B3528 + Antique Gold) */}
       <aside
         aria-label={`${portalTitle} navigation`}
         className={cn(
-          'relative hidden h-screen shrink-0 flex-col justify-between overflow-hidden border-r border-[#1E4F3D] bg-[#0B3528] text-[#F5EDDF] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex',
+          'relative hidden shrink-0 flex-col justify-between overflow-hidden border border-[#1E4F3D] bg-[#0B3528] text-[#F5EDDF] shadow-[0_22px_48px_-14px_rgba(4,14,10,0.52)] transition-[width] duration-300 ease-out lg:sticky lg:top-3 lg:my-3 lg:ml-3 lg:flex lg:h-[calc(100vh-1.5rem)] lg:rounded-3xl',
           collapsed ? 'w-[74px]' : 'w-60',
         )}
       >
@@ -343,8 +343,16 @@ export function PortalLayout({
               collapsed && 'justify-center',
             )}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4A64F] text-xs font-bold text-[#0B3528]">
-              {displayName.slice(0, 1)}
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#D4A64F] text-xs font-bold text-[#0B3528]">
+              {authProfile?.avatar_url ? (
+                <img
+                  src={authProfile.avatar_url}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                displayName.slice(0, 1)
+              )}
             </span>
             {!collapsed ? (
               <div className="min-w-0">
@@ -536,8 +544,16 @@ export function PortalLayout({
                 aria-label="Profile menu"
                 className="hidden cursor-pointer items-center gap-2 rounded-xl border border-[#285A48] bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-[#F5EDDF] hover:bg-white/15 sm:inline-flex"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D4A64F] text-[11px] font-bold text-[#0B3528]">
-                  {displayName.slice(0, 1)}
+                <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[#D4A64F] text-[11px] font-bold text-[#0B3528]">
+                  {authProfile?.avatar_url ? (
+                    <img
+                      src={authProfile.avatar_url}
+                      alt={displayName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    displayName.slice(0, 1)
+                  )}
                 </span>
                 <span className="max-w-24 truncate">{displayName.split(' ')[0]}</span>
               </button>
@@ -615,7 +631,9 @@ export function PortalLayout({
             portalKind === 'student' && 'pb-24 lg:pb-8',
           )}
         >
-          <Outlet />
+          <PageTransition routeKey={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
 

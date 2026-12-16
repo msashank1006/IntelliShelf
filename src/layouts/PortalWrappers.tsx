@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   Bot,
+  Clock,
   Compass,
   LayoutDashboard,
   Library,
@@ -19,7 +20,8 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 
 /**
- * Simplified 6-item Student Portal sidebar with Settings & Profile anchored at the bottom.
+ * Streamlined 5-item Student Portal sidebar (QR scanning integrated into Explore Books;
+ * Notifications in top header; Settings & Profile anchored at sidebar bottom).
  */
 export function StudentPortalShell() {
   const items: PortalNavItem[] = [
@@ -36,7 +38,6 @@ export function StudentPortalShell() {
     { label: 'Explore Books', to: '/explore', icon: BookOpen },
     { label: '3D Navigation', to: '/navigate', icon: Compass },
     { label: 'AI Assistant', to: '/assistant', icon: Bot },
-    { label: 'QR Scanner', to: '/student/scan', icon: QrCode },
     { label: 'My Library', to: '/student/library', icon: Library },
   ]
 
@@ -58,56 +59,52 @@ export function StudentPortalShell() {
 }
 
 /**
- * Consolidated 8-item Librarian Portal sidebar with contextual sub-navigation tabs on paired views.
+ * Dedicated 10-item Library Staff Portal sidebar covering all operational workflows.
  */
 export function LibrarianPortalShell() {
   const reservations = useLibraryStore((state) => state.reservations)
   const renewalRequests = useLibraryStore((state) => state.renewalRequests)
+  const transactions = useLibraryStore((state) => state.transactions)
   const notifications = useLibraryStore((state) => state.notifications)
   const activeStudentId = useLibraryStore((state) => state.activeStudentId)
 
-  const pendingCirculation =
-    reservations.filter((r) => r.status === 'pending').length +
-    renewalRequests.filter((r) => r.status === 'pending').length
+  const pendingRes = reservations.filter((r) => r.status === 'pending').length
+  const overdueOrRenewals =
+    renewalRequests.filter((r) => r.status === 'pending').length +
+    transactions.filter((t) => t.status === 'overdue').length
   const unreadAlerts = notifications.filter(
     (n) => n.studentId === activeStudentId && !n.read,
   ).length
 
   const items: PortalNavItem[] = [
     { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Book Management', to: '/admin/books', icon: BookOpen },
-    { label: 'Library Layout', to: '/admin/layout', icon: MapIcon },
     { label: 'Students', to: '/admin/students', icon: Users },
+    { label: 'Book Management', to: '/admin/books', icon: BookOpen },
     {
-      label: 'Circulation',
+      label: 'Issue & Return',
       to: '/admin/transactions',
       icon: Repeat,
-      badgeCount: pendingCirculation,
+      badgeCount: pendingRes,
+    },
+    {
+      label: 'Overdue & Renewals',
+      to: '/admin/renewals',
+      icon: Clock,
+      badgeCount: overdueOrRenewals,
     },
     { label: 'QR Management', to: '/admin/qr', icon: QrCode },
-    { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
     {
       label: 'Notifications',
       to: '/admin/notifications',
       icon: Bell,
       badgeCount: unreadAlerts,
     },
+    { label: 'Library Layout', to: '/admin/layout', icon: MapIcon },
+    { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
+    { label: 'Settings', to: '/admin/settings', icon: Settings },
   ]
 
-  const settingsItem: PortalNavItem = {
-    label: 'Settings',
-    to: '/admin/settings',
-    icon: Settings,
-  }
-
-  return (
-    <PortalLayout
-      portalTitle="Librarian Portal"
-      portalKind="librarian"
-      navItems={items}
-      bottomNavItem={settingsItem}
-    />
-  )
+  return <PortalLayout portalTitle="Library Staff Portal" portalKind="librarian" navItems={items} />
 }
 
 /**

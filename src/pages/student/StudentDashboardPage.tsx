@@ -23,8 +23,17 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { DashboardSubNav } from '@/components/layout'
-import { Badge, BookCover, Button, Card } from '@/components/ui'
+import {
+  AnimatedCounter,
+  Badge,
+  BentoCard,
+  BookCover,
+  Button,
+  Card,
+  InteractiveLibraryCalendar,
+} from '@/components/ui'
 import { buildContentRecommendations, getBookAvailability } from '@/features/books/catalogUtils'
+import { computeLoanMetrics } from '@/features/books/circulationUtils'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
@@ -99,6 +108,8 @@ export function StudentDashboardPage() {
   const recentlyViewedIds = useLibraryStore((state) => state.recentlyViewedIds)
   const transactions = useLibraryStore((state) => state.transactions)
   const reservations = useLibraryStore((state) => state.reservations)
+  const renewalRequests = useLibraryStore((state) => state.renewalRequests)
+  const settings = useLibraryStore((state) => state.settings)
   const readingProgressByBookId = useLibraryStore((state) => state.readingProgressByBookId)
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite)
   const updateReadingProgress = useLibraryStore((state) => state.updateReadingProgress)
@@ -133,6 +144,13 @@ export function StudentDashboardPage() {
       r.studentId === activeStudentId &&
       (r.status === 'pending' || r.status === 'approved' || r.status === 'ready'),
   )
+  const myPendingRenewals = renewalRequests.filter(
+    (rr) => rr.studentId === activeStudentId && rr.status === 'pending',
+  )
+  const dailyFine = settings.dailyOverdueFineInr ?? 0
+  const borrowCap = Math.min(settings.maxBorrowLimit || 3, 3)
+  const nextDueLoan =
+    [...activeBorrowings].sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0] ?? null
   const recentBooks = recentlyViewedIds
     .map((id) => books.find((b) => b.id === id))
     .filter((b): b is NonNullable<typeof b> => Boolean(b))
@@ -207,14 +225,14 @@ export function StudentDashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link to="/student/scan">
+            <Link to="/explore">
               <Button
                 variant="outline"
                 size="sm"
                 className="border-[#D4A64F]/50 bg-[#0B3528]/70 text-[#F5EDDF] backdrop-blur-xs hover:border-[#E1B86A] hover:bg-[#124B39]"
               >
                 <QrCode className="h-4 w-4 text-[#E1B86A]" aria-hidden="true" />
-                <span>Scan QR</span>
+                <span>Explore &amp; Scan QR</span>
               </Button>
             </Link>
             <Link to="/navigate">
@@ -226,6 +244,65 @@ export function StudentDashboardPage() {
           </div>
         </div>
       </section>
+
+      {/* Live Student Borrowing & Deadline Bento Strip */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <BentoCard index={0} className="p-4">
+          <span className="text-xs text-[var(--is-text-muted)]">Borrowing Capacity</span>
+          <p className="mt-1 font-display text-2xl font-bold text-[var(--is-text)]">
+            <AnimatedCounter value={activeBorrowings.length} />{' '}
+            <span className="text-sm font-medium text-[var(--is-text-muted)]">
+              / {borrowCap} active
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--is-text-muted)]">
+            {settings.defaultLoanDays || 14}-day period · ₹{dailyFine}/day overdue fine
+          </p>
+        </BentoCard>
+
+        <BentoCard index={1} className="p-4">
+          <span className="text-xs text-[var(--is-text-muted)]">Next Return Deadline</span>
+          <p className="mt-1 font-display text-lg font-bold text-brand-teal">
+            {nextDueLoan ? nextDueLoan.dueAt : 'No active loans'}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--is-text-muted)]">
+            {nextDueLoan
+              ? (() => {
+                  const m = computeLoanMetrics(nextDueLoan, dailyFine)
+                  return m.effectiveStatus === 'overdue'
+                    ? `${m.overdueDays} day(s) overdue`
+                    : `${m.daysRemaining} day(s) remaining`
+                })()
+              : 'Auto reminders at 5d, 1d & due date'}
+          </p>
+        </BentoCard>
+
+        <BentoCard index={2} className="p-4">
+          <span className="text-xs text-[var(--is-text-muted)]">Active Reservations</span>
+          <p className="mt-1 font-display text-2xl font-bold text-brand-warning">
+            <AnimatedCounter value={activeReservations.length} />
+          </p>
+          <Link
+            to="/student/library?tab=reservations"
+            className="mt-0.5 inline-block text-[11px] font-semibold text-brand-blue hover:underline dark:text-[#E1B86A]"
+          >
+            Track pickup holds →
+          </Link>
+        </BentoCard>
+
+        <BentoCard index={3} className="p-4">
+          <span className="text-xs text-[var(--is-text-muted)]">Renewal Requests</span>
+          <p className="mt-1 font-display text-2xl font-bold text-[#D4A64F]">
+            <AnimatedCounter value={myPendingRenewals.length} />
+          </p>
+          <Link
+            to="/student/library"
+            className="mt-0.5 inline-block text-[11px] font-semibold text-brand-blue hover:underline dark:text-[#E1B86A]"
+          >
+            Request or view renewals →
+          </Link>
+        </BentoCard>
+      </div>
 
       {/* Main Split: Book-Centric Center + Dedicated Right-Hand Recommendation Panel */}
       <div className="grid gap-7 xl:grid-cols-12">
@@ -752,6 +829,14 @@ export function StudentDashboardPage() {
             )}
           </Card>
 
+          {/* Interactive Upcoming Return & Reminder Calendar */}
+          <InteractiveLibraryCalendar
+            title="Upcoming Return & Reminder Calendar"
+            transactions={activeBorrowings}
+            books={books}
+            dailyFineInr={dailyFine}
+          />
+
           {/* Quick Shortcuts + AI Assistant */}
           <div className="grid grid-cols-2 gap-2.5">
             <Link to="/navigate">
@@ -760,13 +845,15 @@ export function StudentDashboardPage() {
                 <span className="text-xs font-semibold text-[var(--is-text)]">3D Navigation</span>
               </Card>
             </Link>
-            <Link to="/student/scan">
+            <Link to="/explore">
               <Card interactive className="flex items-center gap-2.5 p-3.5">
                 <QrCode
                   className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
                   aria-hidden="true"
                 />
-                <span className="text-xs font-semibold text-[var(--is-text)]">QR Scanner</span>
+                <span className="text-xs font-semibold text-[var(--is-text)]">
+                  Explore &amp; QR
+                </span>
               </Card>
             </Link>
           </div>
