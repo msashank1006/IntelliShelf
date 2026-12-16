@@ -7,9 +7,13 @@ import * as supabaseClientModule from '@/lib/supabase/client'
 import { lookupQRCodeInDatabase, uploadBookCoverFile } from '@/services/supabase/catalogService'
 import {
   borrowCopyRpc,
+  requestLoanRenewalRpc,
   reserveBookRpc,
+  returnCopyByQrRpc,
   returnCopyRpc,
+  reviewRenewalRequestRpc,
 } from '@/services/supabase/circulationService'
+import { runReminderProcessorRpc, setStudentStatusAdminRpc } from '@/services/supabase/adminService'
 import { createAssistantService } from '@/services/supabase/assistantService'
 
 describe('Supabase Backend Service Layer Contracts & Validation', () => {
@@ -67,6 +71,42 @@ describe('Supabase Backend Service Layer Contracts & Validation', () => {
     await expect(returnCopyRpc('loan-uuid')).rejects.toThrow(
       /Simulated RPC rejection for return_physical_copy/i,
     )
+    await expect(returnCopyByQrRpc('INTELLISHELF:v1:book:copy-0001')).rejects.toThrow(
+      /Simulated RPC rejection for return_copy_by_qr/i,
+    )
+    await expect(requestLoanRenewalRpc({ loanId: 'loan-uuid' })).rejects.toThrow(
+      /Simulated RPC rejection for request_loan_renewal/i,
+    )
+    await expect(
+      reviewRenewalRequestRpc({ requestId: 'req-uuid', decision: 'approved' }),
+    ).rejects.toThrow(/Simulated RPC rejection for review_renewal_request/i)
+    await expect(setStudentStatusAdminRpc('stu-uuid', 'suspended')).rejects.toThrow(
+      /Simulated RPC rejection for librarian_set_student_status/i,
+    )
+  })
+
+  it('invokes process-reminders Edge Function or falls back to PostgreSQL RPC cleanly', async () => {
+    const fakeSupabase = {
+      functions: {
+        invoke: vi.fn(async () => ({
+          data: {
+            ok: true,
+            summary: {
+              overdueUpdated: 2,
+              remindersCreated: 3,
+              processedAt: '2026-12-16T18:00:00Z',
+            },
+            emailDelivery: { status: 'in_app_only_missing_resend_secrets' },
+          },
+          error: null,
+        })),
+      },
+    }
+    vi.spyOn(supabaseClientModule, 'requireSupabaseClient').mockReturnValue(fakeSupabase as never)
+    const res = await runReminderProcessorRpc()
+    expect(res.overdueUpdated).toBe(2)
+    expect(res.remindersCreated).toBe(3)
+    expect(res.emailStatus).toBe('in_app_only_missing_resend_secrets')
   })
 
   it('validates persistent QR payloads against qr_identifiers', async () => {

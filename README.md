@@ -7,7 +7,7 @@
 
 IntelliShelf transforms traditional multi-floor libraries into smart digital learning spaces by connecting book discovery and physical copy availability directly to interactive **3D indoor wayfinding**, **QR shelf verification**, and an **AI library assistant interface**.
 
-> **Live Supabase & Gemini AI Active (`Phase 4 Complete`):** Complete normalized PostgreSQL schema (`supabase/migrations/202612090001`–`0007`), Row Level Security policies, transactional PL/pgSQL RPCs, Storage buckets, Realtime publication, Deno Edge Functions (`ai-assistant` powered by server-side Gemini `gemini-3.5-flash-lite` + retrieval tool calling, and `admin-provision-librarian`), deterministic seed (`supabase/seed.sql`), and typed `@supabase/supabase-js` frontend services are live and verified against project `lzvmwesptvraqnyappkg`.
+> **Live Supabase & Gemini AI Active (`Phase 3 & 4 Complete`):** Complete normalized PostgreSQL schema (`supabase/migrations/202612090001`–`202612160001`), Row Level Security policies, transactional PL/pgSQL RPCs, Storage buckets, Realtime publication, Deno Edge Functions (`ai-assistant`, `admin-provision-librarian`, `process-reminders`), deterministic seed (`supabase/seed.sql`), and typed `@supabase/supabase-js` frontend services are live and verified against project `lzvmwesptvraqnyappkg`.
 
 ## Key Features
 
@@ -17,7 +17,7 @@ IntelliShelf transforms traditional multi-floor libraries into smart digital lea
 - **QR Copy & Checkpoint System (`/student/scan`, `/admin/qr`):** Versioned, schema-validated QR payloads (`INTELLISHELF:...`) supporting camera scanning, image upload, manual verification, PNG export, and label printing.
 - **Database-Grounded AI Librarian (`/assistant`):** Authenticated server-side Gemini (`gemini-3.5-flash-lite`) assistant using validated PostgreSQL retrieval tools (catalog, live availability, floor/rack/shelf locations, recommendations, rules), deterministic RLS loan/reservation privacy handling, multilingual English & Telugu/Tenglish support, persistent `chat_sessions`/`chat_messages`, rate limiting, and direct 3D shelf navigation.
 - **Book-Centric Student Portal & Rule-Based Recommendations:** Top 10 ranked picks carousel, Continue Reading progress tracking, Reading Lists, Favorites, Reservations, Borrowing History, and Notifications.
-- **Librarian Management & Analytics:** Title & copy CRUD, student directory, circulation desk (issue/return), reservation queue approvals, Recharts visualizations, and CSV export.
+- **Librarian Management, Circulation & Analytics:** Secure librarian/admin profiles, student records & borrowing history, QR issue/return desk (14-day period, max 3 active books/student, ₹0/day overdue fine), renewal requests & approval queue, automated 5-day/1-day/due-date/overdue reminders, unified notification centers, Recharts visualizations, and CSV export.
 
 ## Technology Stack
 

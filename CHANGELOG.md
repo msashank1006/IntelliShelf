@@ -4,6 +4,14 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0-phase3-circulation] - 2026-12-16
+
+### Added & Verified
+
+- **Phase 3 Database & Security Migration (`supabase/migrations/202612160001_phase3_core_circulation_and_policies.sql`):** Enforced 14-day default loan period, database-level maximum 3 active books per student (`enforce_loan_borrowing_rules` trigger + `borrow_physical_copy`), ₹0/day overdue fine (`daily_overdue_fine_inr`), librarian-only student status/code modification guard, `librarian_profiles` self-update RLS, `renewal_requests` approval workflow, `loan_reminders` duplicate-proof tracking, and `process_due_date_reminders_and_overdues()` + `return_copy_by_qr()` + `send_admin_announcement()` RPCs.
+- **Automated Reminder Edge Function (`supabase/functions/process-reminders/`):** Deployed JWT/cron-secured reminder processor dispatching in-app 5-day, 1-day, due-date, and overdue alerts (with Resend email integration ready when `RESEND_API_KEY` and `REMINDER_FROM_EMAIL` are configured).
+- **Librarian & Student Portals:** Added Librarian Profile & Policy governance (`AdminSettingsPage`), complete student records & borrowing history modal (`ManageStudentsPage`), live PostgreSQL dashboard analytics (`AdminDashboardPage`), QR Issue/Return & Renewal approval desk (`TransactionsPage`), Student Renewal requests & overdue badges (`MyLibraryPage`), unified Student/Admin Notification Centers (`/student/notifications`, `/admin/notifications`), and 1-tap student QR navigation (`QRScannerPage`, `NavigatePage`).
+
 ## [2.2.0-gemini-ai] - 2026-12-09
 
 ### Added & Verified

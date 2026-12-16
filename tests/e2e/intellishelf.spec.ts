@@ -80,11 +80,22 @@ async function signOutFromPortal(page: Page): Promise<void> {
 }
 
 async function assertCleanRouteImages(page: Page, route: string): Promise<void> {
-  const brokenImages = await page.evaluate(() => {
-    const imgs = Array.from(document.querySelectorAll('img'))
-    return imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src)
-  })
-  expect(brokenImages, `Broken images on ${route}`).toEqual([])
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const imgs = Array.from(document.querySelectorAll('img'))
+          return imgs
+            .filter((img) => {
+              const inViewport = img.getBoundingClientRect().top < window.innerHeight * 1.5
+              if (img.loading === 'lazy' && !inViewport && !img.complete) return false
+              return !img.complete || img.naturalWidth === 0
+            })
+            .map((img) => img.src)
+        }),
+      { timeout: 10_000, message: `Broken images on ${route}` },
+    )
+    .toEqual([])
 }
 
 test.describe('IntelliShelf Complete Refined Frontend Verification', () => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getBookAvailability } from '@/features/books/catalogUtils'
+import { computeLoanMetrics } from '@/features/books/circulationUtils'
 import { findShortestRoute } from '@/features/navigation/pathfinding'
 import { decodeQRPayload, encodeQRPayload } from '@/features/qr/qrCodec'
 import { useLibraryStore } from '@/stores/useLibraryStore'
@@ -91,5 +92,68 @@ describe('useLibraryStore integration workflows', () => {
       destinationNodeId: rackA1.accessNodeId,
     })
     expect(route.reachable).toBe(true)
+  })
+
+  it('enforces 3-book borrowing limit, 14-day period, zero daily fine, QR return, and renewal approval', () => {
+    const store = useLibraryStore.getState()
+    const available = store.copies.filter((c) => c.status === 'available')
+    expect(available.length).toBeGreaterThanOrEqual(4)
+
+    // Issue 3 books to stu-004 (starts with 0 active loans)
+    expect(store.issueBookCopy('stu-004', available[0].id).ok).toBe(true)
+    expect(useLibraryStore.getState().issueBookCopy('stu-004', available[1].id).ok).toBe(true)
+    expect(useLibraryStore.getState().issueBookCopy('stu-004', available[2].id).ok).toBe(true)
+
+    // 4th active borrow must be blocked
+    const fourth = useLibraryStore.getState().issueBookCopy('stu-004', available[3].id)
+    expect(fourth.ok).toBe(false)
+    expect(fourth.message).toMatch(/3 books/i)
+
+    // Renewal request -> admin approval extends due date by 7 days
+    const activeLoan = useLibraryStore
+      .getState()
+      .transactions.find((t) => t.studentId === 'stu-004' && t.status === 'borrowed')!
+    const prevDue = activeLoan.dueAt
+
+    const reqRes = useLibraryStore.getState().requestLoanRenewal(activeLoan.id, 'Exam prep', 7)
+    expect(reqRes.ok).toBe(true)
+
+    const pendingReq = useLibraryStore
+      .getState()
+      .renewalRequests.find((r) => r.loanId === activeLoan.id && r.status === 'pending')!
+    expect(pendingReq).toBeDefined()
+
+    const approveRes = useLibraryStore.getState().reviewRenewalRequest(pendingReq.id, 'approved')
+    expect(approveRes.ok).toBe(true)
+
+    const renewedLoan = useLibraryStore.getState().transactions.find((t) => t.id === activeLoan.id)!
+    expect(renewedLoan.renewalCount).toBe(1)
+    expect(renewedLoan.dueAt > prevDue).toBe(true)
+
+    // Overdue fine calculation verifies ₹0/day policy
+    const overdueMetrics = computeLoanMetrics(
+      { status: 'borrowed', dueAt: '2026-12-01', returnedAt: null },
+      0,
+      new Date('2026-12-10T00:00:00Z'),
+    )
+    expect(overdueMetrics.effectiveStatus).toBe('overdue')
+    expect(overdueMetrics.overdueDays).toBe(9)
+    expect(overdueMetrics.fineInr).toBe(0)
+
+    // QR return releases copy back to available
+    const qrReturn = useLibraryStore.getState().returnBookCopyByQr(available[0].qrCodeValue)
+    expect(qrReturn.ok).toBe(true)
+    expect(useLibraryStore.getState().copies.find((c) => c.id === available[0].id)?.status).toBe(
+      'available',
+    )
+  })
+
+  it('blocks suspended students from borrowing books', () => {
+    const store = useLibraryStore.getState()
+    const freeCopy = store.copies.find((c) => c.status === 'available')!
+    store.setStudentAccountStatus('stu-003', 'suspended')
+    const res = useLibraryStore.getState().issueBookCopy('stu-003', freeCopy.id)
+    expect(res.ok).toBe(false)
+    expect(res.message).toMatch(/suspended/i)
   })
 })

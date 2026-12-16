@@ -25,6 +25,16 @@
 - [x] Backend documentation (`docs/BACKEND.md`, `DATABASE.md`, `SECURITY.md`, `API.md`, `SUPABASE_SETUP.md`) & service/schema contract tests
 - [x] **Live Supabase Deployment & Security Verification** (Project `lzvmwesptvraqnyappkg` linked, migrations `0001`–`0007` + `seed.sql` applied, Edge Functions `ai-assistant` & `admin-provision-librarian` deployed, live RLS/concurrency/Realtime/Playwright suites verified)
 
+## Phase 3 — Core Circulation, Profiles, Renewals & Reminders
+
+- [x] Secure librarian/admin profile management (`librarian_profiles` RLS + `AdminSettingsPage` + `useAuthStore`) and student status protection trigger (`202612160001`)
+- [x] Complete student directory with live borrowing history modal, overdue tracking, and Supabase-persisted suspend/activate (`ManageStudentsPage`)
+- [x] Live admin dashboard statistics via `get_librarian_analytics` RPC & Supabase Realtime (`AdminDashboardPage`)
+- [x] QR-based issue & return (`TransactionsPage`, `return_copy_by_qr` RPC), 14-day borrowing period, database-enforced max 3 active books/student, and ₹0/day overdue fine
+- [x] Student renewal requests & librarian approval queue (`renewal_requests`, `request_loan_renewal`, `review_renewal_request`)
+- [x] Duplicate-proof 5-day, 1-day, due-date, and overdue reminders (`loan_reminders`, `process_due_date_reminders_and_overdues`, `process-reminders` Edge Function)
+- [x] Unified Student & Admin Notification Centers (`/student/notifications`, `/admin/notifications`) + simplified 1-tap student QR navigation
+
 ## Phase 4 — Complete Gemini AI Librarian Integration
 
 - [x] Verified Free-tier Gemini API model (`gemini-3.5-flash-lite` primary, `gemini-3.5-flash` / `gemini-flash-lite-latest` fallback, configurable via `GEMINI_MODEL`)
