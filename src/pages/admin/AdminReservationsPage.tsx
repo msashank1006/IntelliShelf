@@ -44,7 +44,7 @@ export function AdminReservationsPage() {
         ]}
       />
       <div>
-        <Badge variant="warning">Hold Queue (Demo)</Badge>
+        <Badge variant="warning">Reservation Queue</Badge>
         <h1 className="mt-2 font-display text-2xl font-bold text-[var(--is-text)] sm:text-3xl">
           Reservation Management
         </h1>

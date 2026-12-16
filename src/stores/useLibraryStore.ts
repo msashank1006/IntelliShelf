@@ -29,9 +29,16 @@ import {
   markNotificationReadInDb,
   recordBookInteractionInDb,
   removeBookFromReadingListInDb,
+  requestLoanRenewalRpc,
   reserveBookRpc,
+  returnCopyByQrRpc,
   returnCopyRpc,
+  reviewRenewalRequestRpc,
+  runReminderProcessorRpc,
   saveActiveLibraryLayoutToDb,
+  sendAdminAnnouncementRpc,
+  setStudentStatusAdminRpc,
+  syncDueDateRemindersRpc,
   toggleFavoriteInDb,
   updateLibrarySettingsInDb,
   updateReservationStatusRpc,
@@ -50,10 +57,12 @@ import type {
   CopyStatus,
   LibraryLayout,
   LibrarySettings,
+  LoanReminder,
   Notification,
   QRPayload,
   Rack,
   ReadingList,
+  RenewalRequest,
   Reservation,
   ReservationStatus,
   Student,
@@ -85,6 +94,8 @@ interface LibraryPersistedState {
   readingLists: ReadingList[]
   reservations: Reservation[]
   transactions: BorrowingTransaction[]
+  renewalRequests: RenewalRequest[]
+  loanReminders: LoanReminder[]
   notifications: Notification[]
   settings: LibrarySettings
   currentStartNodeId: string
@@ -135,9 +146,33 @@ interface LibraryActions {
   cancelReservation: (reservationId: string) => void
   updateReservationStatus: (reservationId: string, status: ReservationStatus) => void
 
-  // Transactions (Borrow / Return)
+  // Transactions (Borrow / Return / Renewal)
   issueBookCopy: (studentId: string, copyId: string) => { ok: boolean; message: string }
   returnBookCopy: (transactionId: string) => { ok: boolean; message: string }
+  returnBookCopyByQr: (qrOrAccession: string) => { ok: boolean; message: string }
+  requestLoanRenewal: (
+    loanId: string,
+    reason?: string,
+    requestedDays?: number,
+  ) => { ok: boolean; message: string }
+  reviewRenewalRequest: (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string,
+  ) => { ok: boolean; message: string }
+
+  // Admin Student Status, Announcements & Reminders
+  setStudentAccountStatus: (studentId: string, status: 'active' | 'suspended') => void
+  sendAdminAnnouncement: (
+    title: string,
+    message: string,
+    targetStudentId?: string | null,
+  ) => Promise<number>
+  runReminderProcessor: () => Promise<{
+    overdueUpdated: number
+    remindersCreated: number
+    emailStatus?: string
+  }>
 
   // Notifications
   markNotificationRead: (notificationId: string) => void
@@ -190,6 +225,8 @@ function getDefaultPersistedState(): LibraryPersistedState {
     readingLists: INITIAL_READING_LISTS,
     reservations: INITIAL_RESERVATIONS,
     transactions: INITIAL_TRANSACTIONS,
+    renewalRequests: [],
+    loanReminders: [],
     notifications: INITIAL_NOTIFICATIONS,
     settings: INITIAL_SETTINGS,
     currentStartNodeId: INITIAL_SETTINGS.defaultStartNodeId,
@@ -541,6 +578,10 @@ export const useLibraryStore = create<LibraryStore>()(
 
       issueBookCopy: (studentId, copyId) => {
         const state = get()
+        const student = state.students.find((s) => s.id === studentId)
+        if (student && student.status !== 'active') {
+          return { ok: false, message: 'Student account is suspended and cannot borrow books.' }
+        }
         const copy = state.copies.find((c) => c.id === copyId)
         if (!copy) {
           return { ok: false, message: 'Physical copy not found.' }
@@ -549,18 +590,20 @@ export const useLibraryStore = create<LibraryStore>()(
           return { ok: false, message: `Copy ${copy.accessionNumber} is currently ${copy.status}.` }
         }
 
+        const effectiveLimit = Math.min(state.settings.maxBorrowLimit || 3, 3)
         const activeLoans = state.transactions.filter(
           (t) => t.studentId === studentId && t.status !== 'returned',
         ).length
-        if (activeLoans >= state.settings.maxBorrowLimit) {
+        if (activeLoans >= effectiveLimit) {
           return {
             ok: false,
-            message: `Student has reached max borrow limit (${state.settings.maxBorrowLimit}).`,
+            message: `Student has reached the maximum active borrowing limit (${effectiveLimit} books).`,
           }
         }
 
+        const loanDays = state.settings.defaultLoanDays || 14
         const now = new Date()
-        const due = new Date(now.getTime() + state.settings.defaultLoanDays * 24 * 60 * 60 * 1000)
+        const due = new Date(now.getTime() + loanDays * 24 * 60 * 60 * 1000)
         const txn: BorrowingTransaction = {
           id: `txn-${Date.now().toString().slice(-5)}`,
           studentId,
@@ -569,6 +612,7 @@ export const useLibraryStore = create<LibraryStore>()(
           borrowedAt: now.toISOString().slice(0, 10),
           dueAt: due.toISOString().slice(0, 10),
           returnedAt: null,
+          renewalCount: 0,
           status: 'borrowed',
           readingProgress: 0,
         }
@@ -592,7 +636,10 @@ export const useLibraryStore = create<LibraryStore>()(
             })
         }
 
-        return { ok: true, message: `Issued ${copy.accessionNumber} successfully.` }
+        return {
+          ok: true,
+          message: `Issued ${copy.accessionNumber} for ${loanDays} days (due ${txn.dueAt}, ₹0/day overdue fine).`,
+        }
       },
 
       returnBookCopy: (transactionId) => {
@@ -612,6 +659,11 @@ export const useLibraryStore = create<LibraryStore>()(
           copies: state.copies.map((c) =>
             c.id === txn.copyId ? { ...c, status: 'available' } : c,
           ),
+          renewalRequests: state.renewalRequests.map((rr) =>
+            rr.loanId === transactionId && rr.status === 'pending'
+              ? { ...rr, status: 'cancelled' }
+              : rr,
+          ),
         })
 
         if (isSupabaseConfigured() && useAuthStore.getState().user) {
@@ -623,7 +675,190 @@ export const useLibraryStore = create<LibraryStore>()(
             })
         }
 
-        return { ok: true, message: 'Book copy returned and marked available on shelf.' }
+        return { ok: true, message: 'Book copy returned (₹0 overdue fine) and marked available.' }
+      },
+
+      returnBookCopyByQr: (qrOrAccession) => {
+        const state = get()
+        const clean = qrOrAccession.trim()
+        const copy = state.copies.find(
+          (c) => c.qrCodeValue === clean || c.accessionNumber === clean || c.id === clean,
+        )
+        if (!copy) {
+          return { ok: false, message: 'No physical copy matches that QR code or accession ID.' }
+        }
+        const activeTxn = state.transactions.find(
+          (t) => t.copyId === copy.id && t.status !== 'returned',
+        )
+        if (!activeTxn) {
+          return {
+            ok: false,
+            message: `Copy ${copy.accessionNumber} does not have an active loan to return.`,
+          }
+        }
+
+        const today = new Date().toISOString().slice(0, 10)
+        set({
+          transactions: state.transactions.map((t) =>
+            t.id === activeTxn.id
+              ? { ...t, status: 'returned', returnedAt: today, readingProgress: 100 }
+              : t,
+          ),
+          copies: state.copies.map((c) => (c.id === copy.id ? { ...c, status: 'available' } : c)),
+        })
+
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void returnCopyByQrRpc(clean)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('QR Return', err)
+              void get().syncFromSupabase()
+            })
+        }
+
+        return {
+          ok: true,
+          message: `Returned ${copy.accessionNumber} via QR (₹0 overdue fine).`,
+        }
+      },
+
+      requestLoanRenewal: (loanId, reason = '', requestedDays = 7) => {
+        const state = get()
+        const txn = state.transactions.find((t) => t.id === loanId)
+        if (!txn || txn.status === 'returned') {
+          return { ok: false, message: 'Only active loans can be renewed.' }
+        }
+        if ((txn.renewalCount ?? 0) >= 2) {
+          return { ok: false, message: 'Maximum renewal limit (2 renewals) reached.' }
+        }
+        if (state.renewalRequests.some((rr) => rr.loanId === loanId && rr.status === 'pending')) {
+          return { ok: false, message: 'A renewal request is already pending approval.' }
+        }
+
+        const newReq: RenewalRequest = {
+          id: `ren-${Date.now().toString().slice(-5)}`,
+          loanId,
+          studentId: txn.studentId,
+          bookId: txn.bookId,
+          requestedDays,
+          reason: reason.trim(),
+          status: 'pending',
+          createdAt: new Date().toISOString().slice(0, 10),
+        }
+
+        set({ renewalRequests: [newReq, ...state.renewalRequests] })
+
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void requestLoanRenewalRpc({ loanId, reason, requestedDays })
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Renewal request', err)
+              void get().syncFromSupabase()
+            })
+        }
+
+        return { ok: true, message: 'Renewal request submitted for librarian approval.' }
+      },
+
+      reviewRenewalRequest: (requestId, decision, note) => {
+        const state = get()
+        const req = state.renewalRequests.find((r) => r.id === requestId)
+        if (!req || req.status !== 'pending') {
+          return { ok: false, message: 'Pending renewal request not found.' }
+        }
+
+        const today = new Date().toISOString().slice(0, 10)
+        set({
+          renewalRequests: state.renewalRequests.map((r) =>
+            r.id === requestId
+              ? { ...r, status: decision, reviewerNote: note, reviewedAt: today }
+              : r,
+          ),
+          transactions:
+            decision === 'approved'
+              ? state.transactions.map((t) => {
+                  if (t.id !== req.loanId) return t
+                  const baseTime = Math.max(Date.now(), new Date(`${t.dueAt}T00:00:00Z`).getTime())
+                  const nextDue = new Date(baseTime + req.requestedDays * 24 * 60 * 60 * 1000)
+                    .toISOString()
+                    .slice(0, 10)
+                  return {
+                    ...t,
+                    dueAt: nextDue,
+                    renewalCount: (t.renewalCount ?? 0) + 1,
+                    status: 'borrowed',
+                  }
+                })
+              : state.transactions,
+        })
+
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void reviewRenewalRequestRpc({ requestId, decision, note })
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Review renewal', err)
+              void get().syncFromSupabase()
+            })
+        }
+
+        return {
+          ok: true,
+          message:
+            decision === 'approved'
+              ? `Approved +${req.requestedDays} day renewal.`
+              : 'Renewal request declined.',
+        }
+      },
+
+      setStudentAccountStatus: (studentId, status) => {
+        set((state) => ({
+          students: state.students.map((stu) => (stu.id === studentId ? { ...stu, status } : stu)),
+        }))
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          void setStudentStatusAdminRpc(studentId, status)
+            .then(() => get().syncFromSupabase())
+            .catch((err) => {
+              reportBackendError('Update student status', err)
+              void get().syncFromSupabase()
+            })
+        }
+      },
+
+      sendAdminAnnouncement: async (title, message, targetStudentId = null) => {
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          const sentCount = await sendAdminAnnouncementRpc({ title, message, targetStudentId })
+          await get().syncFromSupabase()
+          return sentCount
+        }
+        const targets = targetStudentId
+          ? get().students.filter((s) => s.id === targetStudentId)
+          : get().students.filter((s) => s.status === 'active')
+        const createdAt = new Date().toISOString().slice(0, 16).replace('T', ' ')
+        set((state) => ({
+          notifications: [
+            ...targets.map((stu) => ({
+              id: `not-${Date.now()}-${stu.id}`,
+              studentId: stu.id,
+              category: 'announcement' as const,
+              title: title.trim(),
+              message: message.trim(),
+              createdAt,
+              read: false,
+              actionTo: '/student/notifications',
+            })),
+            ...state.notifications,
+          ],
+        }))
+        return targets.length
+      },
+
+      runReminderProcessor: async () => {
+        if (isSupabaseConfigured() && useAuthStore.getState().user) {
+          const result = await runReminderProcessorRpc()
+          await get().syncFromSupabase()
+          return result
+        }
+        return { overdueUpdated: 0, remindersCreated: 0, emailStatus: 'local_demo' }
       },
 
       markNotificationRead: (notificationId) => {
@@ -812,6 +1047,8 @@ export const useLibraryStore = create<LibraryStore>()(
           readingLists: [],
           reservations: [],
           transactions: [],
+          renewalRequests: [],
+          loanReminders: [],
           notifications: [],
           qrScanHistory: [],
         }),
@@ -841,6 +1078,9 @@ export const useLibraryStore = create<LibraryStore>()(
 
           const currentAuth = useAuthStore.getState()
           if (userId && currentAuth.session && currentAuth.user?.id === userId) {
+            // Ensure overdue statuses and scheduled in-app reminders are synchronized safely
+            void syncDueDateRemindersRpc().catch(() => {})
+
             const [circulation, personal] = await Promise.all([
               fetchCirculationAndNotifications({ bookUuidToKey, copyUuidToKey }),
               fetchPersonalLibraryState({ userId, bookUuidToKey }),
@@ -853,6 +1093,8 @@ export const useLibraryStore = create<LibraryStore>()(
             }
             patch.transactions = circulation.transactions
             patch.reservations = circulation.reservations
+            patch.renewalRequests = circulation.renewalRequests
+            patch.loanReminders = circulation.loanReminders
             patch.notifications = circulation.notifications
             patch.favorites = personal.favoriteIds
             patch.readingLists = personal.readingLists
@@ -889,6 +1131,8 @@ export const useLibraryStore = create<LibraryStore>()(
             patch.activeStudentId = ''
             patch.transactions = []
             patch.reservations = []
+            patch.renewalRequests = []
+            patch.loanReminders = []
             patch.notifications = []
             patch.favorites = []
             patch.readingLists = []

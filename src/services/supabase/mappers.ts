@@ -11,11 +11,14 @@ import type {
   LibraryFloor,
   LibraryLayout,
   LibrarySettings,
+  LoanReminder,
+  LoanReminderType,
   NavigationNodeKind,
   Notification,
   NotificationCategory,
   Rack,
   ReadingList,
+  RenewalRequest,
   Reservation,
   ReservationStatus,
   Student,
@@ -28,6 +31,8 @@ type LoanRow = Database['public']['Tables']['loans']['Row']
 type ReservationRow = Database['public']['Tables']['reservations']['Row']
 type NotificationRow = Database['public']['Tables']['notifications']['Row']
 type LibrarySettingsRow = Database['public']['Tables']['library_settings']['Row']
+type RenewalRequestRow = Database['public']['Tables']['renewal_requests']['Row']
+type LoanReminderRow = Database['public']['Tables']['loan_reminders']['Row']
 type RackRow = Database['public']['Tables']['racks']['Row']
 type ShelfRow = Database['public']['Tables']['shelves']['Row']
 type FloorRow = Database['public']['Tables']['library_floors']['Row']
@@ -100,8 +105,39 @@ export function mapLoanRow(
     borrowedAt: row.borrowed_at.slice(0, 10),
     dueAt: row.due_at.slice(0, 10),
     returnedAt: row.returned_at ? row.returned_at.slice(0, 10) : null,
+    renewalCount: row.renewal_count ?? 0,
     status: row.status,
     readingProgress: row.reading_progress,
+  }
+}
+
+export function mapRenewalRequestRow(
+  row: RenewalRequestRow,
+  bookUuidToKey: Map<string, string>,
+): RenewalRequest {
+  return {
+    id: row.id,
+    loanId: row.loan_id,
+    studentId: row.student_id,
+    bookId: bookUuidToKey.get(row.book_id) ?? row.book_id,
+    requestedDays: row.requested_days,
+    reason: row.reason,
+    status: row.status,
+    reviewerNote: row.reviewer_note ?? undefined,
+    reviewedAt: row.reviewed_at ? row.reviewed_at.slice(0, 10) : null,
+    createdAt: row.created_at.slice(0, 10),
+  }
+}
+
+export function mapLoanReminderRow(row: LoanReminderRow): LoanReminder {
+  return {
+    id: row.id,
+    loanId: row.loan_id,
+    studentId: row.student_id,
+    reminderType: row.reminder_type as LoanReminderType,
+    scheduledFor: row.scheduled_for,
+    emailStatus: row.email_status,
+    sentAt: row.sent_at.slice(0, 16).replace('T', ' '),
   }
 }
 
@@ -153,6 +189,7 @@ export function mapSettingsRow(row: LibrarySettingsRow): LibrarySettings {
     defaultLoanDays: row.default_loan_days,
     maxBorrowLimit: row.max_borrow_limit,
     maxReservationsLimit: row.max_reservations_limit,
+    dailyOverdueFineInr: Number(row.daily_overdue_fine_inr ?? 0),
     defaultStartNodeId: row.default_start_node_key,
     accessibleRouteDefault: row.accessible_route_default,
     qrPrefix: row.qr_prefix,
