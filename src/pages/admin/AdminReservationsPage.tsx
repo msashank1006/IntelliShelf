@@ -40,6 +40,7 @@ export function AdminReservationsPage() {
       <AdminSubNav
         tabs={[
           { label: 'Borrow & Return', to: '/admin/transactions' },
+          { label: 'Overdue & Renewals', to: '/admin/renewals' },
           { label: 'Reservations', to: '/admin/reservations' },
         ]}
       />

@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import { Badge, Button, Card, Input, Select } from '@/components/ui'
 import { computeLoanMetrics } from '@/features/books/circulationUtils'
@@ -35,7 +36,10 @@ export function TransactionsPage() {
   const reviewRenewalRequest = useLibraryStore((state) => state.reviewRenewalRequest)
   const pushToast = useToastStore((state) => state.push)
 
-  const [circulationMode, setCirculationMode] = useState<'issue' | 'return'>('issue')
+  const [searchParams] = useSearchParams()
+  const [circulationMode, setCirculationMode] = useState<'issue' | 'return'>(() =>
+    searchParams.get('mode') === 'return' ? 'return' : 'issue',
+  )
   const [selectedStudentIdDraft, setSelectedStudentId] = useState('')
   const [selectedCopyIdDraft, setSelectedCopyId] = useState('')
   const [qrInput, setQrInput] = useState('')
@@ -246,6 +250,7 @@ export function TransactionsPage() {
       <AdminSubNav
         tabs={[
           { label: 'Borrow & Return', to: '/admin/transactions' },
+          { label: 'Overdue & Renewals', to: '/admin/renewals' },
           { label: 'Reservations', to: '/admin/reservations' },
         ]}
       />

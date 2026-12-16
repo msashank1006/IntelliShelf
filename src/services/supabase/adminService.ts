@@ -10,12 +10,14 @@ export interface LibrarianAnalyticsSummary {
   borrowedCopies: number
   reservedCopies: number
   maintenanceCopies: number
+  totalStudents: number
   activeStudents: number
   suspendedStudents: number
   activeLoans: number
   returnedLoans: number
   overdueLoans: number
   dueTodayLoans: number
+  dueWithin5DaysLoans: number
   pendingReservations: number
   pendingRenewals: number
   dailyOverdueFineInr: number

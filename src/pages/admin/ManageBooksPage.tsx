@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Edit3, Eye, Plus, Search, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AdminSubNav } from '@/components/layout/AdminSubNav'
 import {
   Badge,
@@ -31,11 +31,12 @@ export function ManageBooksPage() {
   const deleteBook = useLibraryStore((state) => state.deleteBook)
   const pushToast = useToastStore((state) => state.push)
 
+  const [searchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [subjectFilter, setSubjectFilter] = useState<'All' | SubjectCategory>('All')
   const [page, setPage] = useState(1)
   const [editingBook, setEditingBook] = useState<Book | null>(null)
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(() => searchParams.get('action') === 'add')
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')

@@ -88,6 +88,9 @@ const QRGeneratorPage = lazy(() =>
 const TransactionsPage = lazy(() =>
   import('@/pages/admin/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
 )
+const OverdueRenewalsPage = lazy(() =>
+  import('@/pages/admin/OverdueRenewalsPage').then((m) => ({ default: m.OverdueRenewalsPage })),
+)
 const AdminReservationsPage = lazy(() =>
   import('@/pages/admin/AdminReservationsPage').then((m) => ({
     default: m.AdminReservationsPage,
@@ -313,6 +316,14 @@ export function AppRouter() {
             element={
               <LazyBoundary>
                 <TransactionsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
+            path="renewals"
+            element={
+              <LazyBoundary>
+                <OverdueRenewalsPage />
               </LazyBoundary>
             }
           />

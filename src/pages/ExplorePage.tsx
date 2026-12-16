@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Filter, LayoutGrid, List, Search, Sparkles, X } from 'lucide-react'
+import { Filter, LayoutGrid, List, QrCode, Search, Sparkles, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Container, PageHeader } from '@/components/layout'
+import { QuickQRScannerModal } from '@/components/qr/QuickQRScannerModal'
 import { Badge, BookCover, Button, EmptyState, Select } from '@/components/ui'
 import { ALL_SUBJECTS } from '@/data/books'
 import { BookCard } from '@/features/books/BookCard'
@@ -59,6 +60,7 @@ export function ExplorePage() {
   const [page, setPage] = useState(1)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [qrModalOpen, setQrModalOpen] = useState(false)
 
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(books.map((b) => b.category)))],
@@ -158,7 +160,7 @@ export function ExplorePage() {
       </Select>
 
       <Select
-        label="Availability (Demo)"
+        label="Availability"
         value={availability}
         onChange={(e) => {
           setAvailability(e.target.value as 'all' | 'available' | 'unavailable')
@@ -198,10 +200,16 @@ export function ExplorePage() {
   return (
     <Container size="xl" className="space-y-8">
       <PageHeader
-        badge="Demonstration Catalog"
-        badgeVariant="blue"
+        badge="Library Catalog"
+        badgeVariant="teal"
         title="Explore Books"
-        description="Search across the demonstration library inventory by title, author, subject, ISBN, or topic keyword, and launch 3D rack navigation directly."
+        description="Search across the library inventory by title, author, subject, ISBN, or topic keyword, scan book or shelf QR codes, and launch 3D rack navigation directly."
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setQrModalOpen(true)}>
+            <QrCode className="h-4 w-4 text-[#D4A64F]" aria-hidden="true" />
+            <span>Scan Book / Shelf QR</span>
+          </Button>
+        }
       />
 
       {/* Search & Controls Bar */}
@@ -445,6 +453,8 @@ export function ExplorePage() {
           ) : null}
         </div>
       </div>
+
+      <QuickQRScannerModal open={qrModalOpen} onClose={() => setQrModalOpen(false)} />
     </Container>
   )
 }
