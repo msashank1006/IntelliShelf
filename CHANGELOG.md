@@ -4,6 +4,14 @@ All notable changes to **IntelliShelf** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0-separate-auth-and-v22-ui] - 2026-12-16
+
+### Added & Refined
+
+- **Strictly Separate Authentication Portals:** Split student authentication (`/login`, `/signup`, `/verify-email`) from the dedicated Library Staff Login (`/admin/login`), enforced staff-role verification (`signInStaffWithPassword` rejecting student sessions), updated `ProtectedRoute` redirects (`/login` vs `/admin/login`), and added a discreet footer `Library Staff Portal` link.
+- **Golden Key OTP Verification (`src/components/auth/GoldenKeyOtpVerification.tsx`):** Added an original metallic antique-gold SVG key + 6-digit OTP verification flow backed by real Supabase `verifyOtp({ type: 'signup' })` and `resend({ type: 'signup' })`, progressive per-digit tooth shaping, paste/backspace/mobile numeric keyboard support, error shake recovery, and emerald unlock transition.
+- **Dashboard V22 Motion & Operational Upgrades:** Upgraded `PortalLayout` with a floating vertically centered Emerald Academia sidebar and smooth `PageTransition`s, added `AnimatedCounter`, `BentoCard`, and `InteractiveLibraryCalendar`, streamlined the 5-item student sidebar (moving read-only QR scanning into `ExplorePage`), launched the 10-item Staff sidebar with dedicated `/admin/renewals` (`OverdueRenewalsPage`) and staff avatar upload (`avatars` bucket), and expanded `get_librarian_analytics()` (`totalStudents`, `dueWithin5DaysLoans`).
+
 ## [2.3.0-phase3-circulation] - 2026-12-16
 
 ### Added & Verified

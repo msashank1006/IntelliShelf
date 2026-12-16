@@ -9,7 +9,10 @@ const PUBLIC_AND_AUTH_ROUTES = [
   '/about',
   '/non-existent-route-404',
   '/login',
+  '/signup',
   '/register',
+  '/verify-email',
+  '/admin/login',
   '/forgot-password',
   '/reset-password',
   '/onboarding',
@@ -38,6 +41,7 @@ const ADMIN_ROUTES = [
   '/admin/layout',
   '/admin/qr',
   '/admin/transactions',
+  '/admin/renewals',
   '/admin/reservations',
   '/admin/analytics',
   '/admin/settings',
@@ -59,10 +63,13 @@ async function signInLive(
   password: string,
   expectedPathPrefix: '/student/' | '/admin/',
 ): Promise<void> {
-  await page.goto('/login')
-  await page.getByLabel('Academic Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Sign In' }).click()
+  await page.goto(expectedPathPrefix === '/admin/' ? '/admin/login' : '/login')
+  const emailLabel = expectedPathPrefix === '/admin/' ? 'Staff Email' : 'College Email'
+  const passLabel = expectedPathPrefix === '/admin/' ? 'Staff Password' : 'Password'
+  const btnText = expectedPathPrefix === '/admin/' ? 'Sign In to Staff Portal' : 'Sign In'
+  await page.getByLabel(emailLabel).fill(email)
+  await page.getByLabel(passLabel, { exact: true }).fill(password)
+  await page.getByRole('button', { name: btnText }).click()
   await expect(page).toHaveURL(new RegExp(expectedPathPrefix), { timeout: 20_000 })
   await expect(page.locator('#main-content')).toBeVisible()
 }
@@ -132,9 +139,11 @@ test.describe('IntelliShelf Complete Refined Frontend Verification', () => {
       return
     }
 
-    // 2. Live Auth security check: unauthenticated portal access redirects to /login
+    // 2. Live Auth security check: unauthenticated portal access redirects to role-appropriate login
     await page.goto('/student/dashboard')
     await expect(page).toHaveURL(/\/login/)
+    await page.goto('/admin/dashboard')
+    await expect(page).toHaveURL(/\/admin\/login/)
 
     if (!E2E_TEST_PASSWORD) {
       expect(consoleErrors).toEqual([])

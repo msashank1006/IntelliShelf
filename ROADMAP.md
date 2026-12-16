@@ -34,6 +34,7 @@
 - [x] Student renewal requests & librarian approval queue (`renewal_requests`, `request_loan_renewal`, `review_renewal_request`)
 - [x] Duplicate-proof 5-day, 1-day, due-date, and overdue reminders (`loan_reminders`, `process_due_date_reminders_and_overdues`, `process-reminders` Edge Function)
 - [x] Unified Student & Admin Notification Centers (`/student/notifications`, `/admin/notifications`) + simplified 1-tap student QR navigation
+- [x] Strictly separated Student (`/login`, `/signup`, `/verify-email`) and Library Staff (`/admin/login`, `/admin/dashboard`, `/admin/renewals`) portals with Golden Key OTP verification, floating sidebar, and Dashboard V22 bento motion design
 
 ## Phase 4 — Complete Gemini AI Librarian Integration
 
