@@ -26,6 +26,7 @@ import {
   Select,
 } from '@/components/ui'
 import { getBookAvailability } from '@/features/books/catalogUtils'
+import { computeLoanMetrics } from '@/features/books/circulationUtils'
 import { useLibraryStore } from '@/stores/useLibraryStore'
 import { useToastStore } from '@/stores/useToastStore'
 import { cn } from '@/utils/cn'
@@ -51,10 +52,13 @@ export function MyLibraryPage() {
   const activeStudentId = useLibraryStore((state) => state.activeStudentId)
   const transactions = useLibraryStore((state) => state.transactions)
   const reservations = useLibraryStore((state) => state.reservations)
+  const renewalRequests = useLibraryStore((state) => state.renewalRequests)
+  const settings = useLibraryStore((state) => state.settings)
   const favorites = useLibraryStore((state) => state.favorites)
   const readingLists = useLibraryStore((state) => state.readingLists)
   const readingProgressByBookId = useLibraryStore((state) => state.readingProgressByBookId)
   const updateReadingProgress = useLibraryStore((state) => state.updateReadingProgress)
+  const requestLoanRenewal = useLibraryStore((state) => state.requestLoanRenewal)
   const cancelReservation = useLibraryStore((state) => state.cancelReservation)
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite)
   const createReadingList = useLibraryStore((state) => state.createReadingList)
@@ -65,6 +69,8 @@ export function MyLibraryPage() {
   const pushToast = useToastStore((state) => state.push)
 
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null)
+  const [renewLoanId, setRenewLoanId] = useState<string | null>(null)
+  const [renewReason, setRenewReason] = useState('')
   const [favQuery, setFavQuery] = useState('')
   const [favSubject, setFavSubject] = useState('All')
   const [favSort, setFavSort] = useState<'title' | 'subject'>('title')
@@ -74,6 +80,9 @@ export function MyLibraryPage() {
   const [editName, setEditName] = useState('')
   const [histQuery, setHistQuery] = useState('')
   const [histStatus, setHistStatus] = useState<'all' | 'borrowed' | 'returned' | 'overdue'>('all')
+
+  const dailyFine = settings.dailyOverdueFineInr ?? 0
+  const borrowCap = Math.min(settings.maxBorrowLimit || 3, 3)
 
   const activeLoans = transactions.filter(
     (t) => t.studentId === activeStudentId && t.status !== 'returned',
@@ -208,10 +217,24 @@ export function MyLibraryPage() {
       {/* Tab 1: Currently Borrowed */}
       {activeTab === 'borrowed' ? (
         <section aria-label="Currently Borrowed" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--is-border)] bg-[var(--is-surface-muted)]/60 px-4 py-2.5 text-xs">
+            <span className="font-medium text-[var(--is-text)]">
+              Active Borrowed Books:{' '}
+              <strong>
+                {activeLoans.length} / {borrowCap}
+              </strong>{' '}
+              · {settings.defaultLoanDays || 14}-Day Loan Period
+            </span>
+            <span className="text-[var(--is-text-muted)]">
+              Overdue Fine Policy: <strong>₹{dailyFine}/day</strong> · Reminders at 5d, 1d &amp; due
+              date
+            </span>
+          </div>
+
           {activeLoans.length === 0 ? (
             <EmptyState
               title="No active borrowed books"
-              description="Visit Explore Books or ask a librarian to issue a demonstration copy."
+              description="Visit Explore Books or ask a librarian to issue a physical copy at the desk."
               action={
                 <Link to="/explore">
                   <Button variant="primary" size="sm">
@@ -227,6 +250,12 @@ export function MyLibraryPage() {
                 if (!book) return null
                 const progress = readingProgressByBookId[book.id] ?? txn.readingProgress
                 const avail = getBookAvailability(book.id, copies, layout)
+                const computed = computeLoanMetrics(txn, dailyFine)
+                const pendingRenewal = renewalRequests.find(
+                  (rr) => rr.loanId === txn.id && rr.status === 'pending',
+                )
+                const canRequestRenewal = (txn.renewalCount ?? 0) < 2 && !pendingRenewal
+
                 return (
                   <Card key={txn.id} className="flex gap-4 p-4">
                     <Link to={`/books/${book.id}`} className="shrink-0">
@@ -248,10 +277,16 @@ export function MyLibraryPage() {
                             {book.title}
                           </h2>
                         </Link>
-                        <Badge variant={txn.status === 'overdue' ? 'error' : 'teal'}>
-                          Due {txn.dueAt}
+                        <Badge variant={computed.effectiveStatus === 'overdue' ? 'error' : 'teal'}>
+                          {computed.effectiveStatus === 'overdue'
+                            ? `Overdue (${computed.overdueDays}d · ₹${computed.fineInr})`
+                            : `Due ${txn.dueAt}`}
                         </Badge>
                       </div>
+
+                      <p className="text-[11px] text-[var(--is-text-muted)]">
+                        Borrowed {txn.borrowedAt} · Renewals used: {txn.renewalCount ?? 0} / 2
+                      </p>
 
                       <div className="space-y-1">
                         <label className="flex justify-between text-xs text-[var(--is-text-muted)]">
@@ -269,18 +304,74 @@ export function MyLibraryPage() {
                         />
                       </div>
 
-                      {avail.primaryRack ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setNavigationTarget(book.id, avail.primaryCopy?.id ?? null)
-                            navigate(`/navigate?bookId=${book.id}`)
-                          }}
-                        >
-                          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Rack {avail.primaryRack.code}</span>
-                        </Button>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {avail.primaryRack ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setNavigationTarget(book.id, avail.primaryCopy?.id ?? null)
+                              navigate(`/navigate?bookId=${book.id}`)
+                            }}
+                          >
+                            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Rack {avail.primaryRack.code}</span>
+                          </Button>
+                        ) : null}
+
+                        {pendingRenewal ? (
+                          <Badge variant="warning">Renewal Pending Approval</Badge>
+                        ) : canRequestRenewal ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setRenewLoanId(renewLoanId === txn.id ? null : txn.id)
+                              setRenewReason('')
+                            }}
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Request Renewal</span>
+                          </Button>
+                        ) : (
+                          <Badge variant="neutral">Max Renewals Reached</Badge>
+                        )}
+                      </div>
+
+                      {renewLoanId === txn.id ? (
+                        <div className="space-y-2 rounded-xl border border-[var(--is-border)] bg-[var(--is-surface-muted)] p-2.5">
+                          <Input
+                            placeholder="Optional reason for +7 day extension..."
+                            value={renewReason}
+                            onChange={(e) => setRenewReason(e.target.value)}
+                            aria-label="Renewal request reason"
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => {
+                                const res = requestLoanRenewal(txn.id, renewReason, 7)
+                                pushToast({
+                                  title: res.ok
+                                    ? 'Renewal request sent'
+                                    : 'Renewal request blocked',
+                                  description: res.message,
+                                  tone: res.ok ? 'success' : 'error',
+                                })
+                                if (res.ok) {
+                                  setRenewLoanId(null)
+                                  setRenewReason('')
+                                }
+                              }}
+                            >
+                              Submit (+7 Days)
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setRenewLoanId(null)}>
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
                       ) : null}
                     </div>
                   </Card>
@@ -637,6 +728,7 @@ export function MyLibraryPage() {
                   {historyRecords.map((txn) => {
                     const bk = books.find((b) => b.id === txn.bookId)
                     const copy = copies.find((c) => c.id === txn.copyId)
+                    const computed = computeLoanMetrics(txn, dailyFine)
                     return (
                       <tr key={txn.id} className="hover:bg-[var(--is-surface-muted)]/40">
                         <td className="px-4 py-3 font-medium text-[var(--is-text)]">
@@ -654,14 +746,17 @@ export function MyLibraryPage() {
                         <td className="px-4 py-3">
                           <Badge
                             variant={
-                              txn.status === 'returned'
+                              computed.effectiveStatus === 'returned'
                                 ? 'success'
-                                : txn.status === 'overdue'
+                                : computed.effectiveStatus === 'overdue'
                                   ? 'error'
                                   : 'blue'
                             }
                           >
-                            {txn.status}
+                            {computed.effectiveStatus}
+                            {computed.effectiveStatus === 'overdue'
+                              ? ` · ₹${computed.fineInr}`
+                              : ''}
                           </Badge>
                         </td>
                       </tr>

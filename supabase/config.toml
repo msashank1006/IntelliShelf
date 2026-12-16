@@ -41,3 +41,6 @@ verify_jwt = true
 
 [functions.admin-provision-librarian]
 verify_jwt = true
+
+[functions.process-reminders]
+verify_jwt = true

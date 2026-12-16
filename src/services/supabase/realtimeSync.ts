@@ -27,7 +27,16 @@ export function subscribeToLibraryRealtime(callbacks: RealtimeSyncCallbacks): ()
     .on('postgres_changes', { event: '*', schema: 'public', table: 'loans' }, () =>
       callbacks.onCirculationChange(),
     )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'renewal_requests' }, () =>
+      callbacks.onCirculationChange(),
+    )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'student_profiles' }, () =>
+      callbacks.onCirculationChange(),
+    )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () =>
+      callbacks.onNotificationChange(),
+    )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'loan_reminders' }, () =>
       callbacks.onNotificationChange(),
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'library_layouts' }, () =>
