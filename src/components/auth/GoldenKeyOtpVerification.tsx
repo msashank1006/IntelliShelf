@@ -7,8 +7,9 @@ import { cn } from '@/utils/cn'
 export interface GoldenKeyOtpVerificationProps {
   email: string
   codeLength?: number
+  initialCooldownSeconds?: number
   onVerify: (code: string) => Promise<{ ok: boolean; error?: string }>
-  onResend: () => Promise<{ ok: boolean; error?: string }>
+  onResend: () => Promise<{ ok: boolean; cooldownSeconds?: number; error?: string }>
   onSuccessRedirect: () => void
   onEmailChange?: (nextEmail: string) => void
   allowEmailEdit?: boolean
@@ -24,6 +25,7 @@ type KeyPhase = 'idle' | 'verifying' | 'error' | 'success'
 export function GoldenKeyOtpVerification({
   email,
   codeLength = 6,
+  initialCooldownSeconds = 60,
   onVerify,
   onResend,
   onSuccessRedirect,
@@ -35,7 +37,7 @@ export function GoldenKeyOtpVerification({
   const [phase, setPhase] = useState<KeyPhase>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isExpiredError, setIsExpiredError] = useState(false)
-  const [cooldownSec, setCooldownSec] = useState(30)
+  const [cooldownSec, setCooldownSec] = useState(initialCooldownSeconds)
   const [resending, setResending] = useState(false)
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
 
@@ -173,10 +175,13 @@ export function GoldenKeyOtpVerification({
       if (!res.ok) {
         setPhase('error')
         setErrorMessage(res.error ?? 'Could not resend verification code.')
+        if (res.cooldownSeconds && res.cooldownSeconds > 0) {
+          setCooldownSec(res.cooldownSeconds)
+        }
       } else {
         setDigits(Array.from({ length: codeLength }, () => ''))
         setPhase('idle')
-        setCooldownSec(45)
+        setCooldownSec(res.cooldownSeconds ?? 60)
         inputRefs.current[0]?.focus()
       }
     } finally {

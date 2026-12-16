@@ -82,4 +82,49 @@ test.describe('Phase 3 & Separate Auth Security Verification', () => {
 
     expect(consoleErrors).toEqual([])
   })
+
+  test('preserves registration details, shows student-friendly rate-limit guidance, and links to verification recovery', async ({
+    page,
+  }) => {
+    await page.route('**/auth/v1/signup**', async (route) => {
+      await route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'over_email_send_rate_limit',
+          message: 'email rate limit exceeded',
+        }),
+      })
+    })
+
+    await page.goto('/signup')
+    await expect(
+      page.getByRole('heading', { name: 'Create Your IntelliShelf Student Account' }),
+    ).toBeVisible()
+
+    await page.getByLabel('Full Name').fill('Kavya Reddy')
+    await page.getByLabel('Student ID').fill('CS2027-088')
+    await page.getByLabel('Academic Email').fill('kavya.ratelimit@college.edu')
+    await page.getByLabel(/^Password$/).fill('Shelf@2027!Stu#99')
+    await page.getByLabel('Confirm Password').fill('Shelf@2027!Stu#99')
+    await page.getByLabel(/I accept library borrowing policies/i).check()
+
+    await page.getByRole('button', { name: /Create Student Account/i }).click()
+
+    await expect(page.getByText(/Too many verification emails were sent recently/i)).toBeVisible({
+      timeout: 10_000,
+    })
+
+    // Entered registration fields remain preserved when request fails
+    await expect(page.getByLabel('Full Name')).toHaveValue('Kavya Reddy')
+    await expect(page.getByLabel('Student ID')).toHaveValue('CS2027-088')
+    await expect(page.getByLabel('Academic Email')).toHaveValue('kavya.ratelimit@college.edu')
+
+    // Duplicate submissions are blocked by cooldown and recovery route preserves email
+    await expect(
+      page.getByRole('button', { name: /Please wait \d+s before retrying/i }),
+    ).toBeDisabled()
+    await page.getByRole('link', { name: /Enter verification code/i }).click()
+    await expect(page).toHaveURL(/\/verify-email\?email=kavya\.ratelimit%40college\.edu/)
+  })
 })

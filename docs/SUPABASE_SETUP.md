@@ -36,10 +36,27 @@ npx supabase db push
 # Deploy secure server-side Edge Functions
 npx supabase functions deploy ai-assistant
 npx supabase functions deploy admin-provision-librarian
+npx supabase functions deploy process-reminders
 
-# Configure Gemini API key strictly on Supabase servers (never in .env.local VITE_*)
+# Configure server-side secrets on Supabase (never in .env.local VITE_*)
 npx supabase secrets set GEMINI_API_KEY=<your-gemini-api-key>
+npx supabase secrets set RESEND_API_KEY=<your-resend-api-key> REMINDER_FROM_EMAIL="IntelliShelf Library <library@yourdomain.edu>"
 ```
+
+### Custom SMTP Setup (Eliminates Supabase 2-emails/hour Rate Limit)
+
+Without Custom SMTP, Supabase Auth falls back to its built-in mailer (strictly limited to 2 emails/hour). Configure a verified domain with Resend so registration OTPs, password recovery emails, and `process-reminders` (5-day, 1-day, and due-date return notices) all use reliable delivery:
+
+1. In [Resend](https://resend.com), verify your sending domain (e.g., `yourdomain.edu`) and create an API key.
+2. In **Supabase Dashboard -> Authentication -> Email -> SMTP Settings**, turn on **Enable Custom SMTP** and set:
+   - **Host:** `smtp.resend.com`
+   - **Port:** `465`
+   - **Username:** `resend`
+   - **Password:** `<your-resend-api-key>`
+   - **Sender email:** `library@yourdomain.edu`
+   - **Sender name:** `IntelliShelf Library`
+3. Run `npx supabase secrets set RESEND_API_KEY=<your-resend-api-key> REMINDER_FROM_EMAIL="IntelliShelf Library <library@yourdomain.edu>"` so `process-reminders` delivers scheduled return reminder emails alongside in-app notifications.
+4. Keep **Confirm email** enabled (`enable_confirmations = true`) — never disable verification.
 
 ## 4. Provision First Librarian Account & Secure Password Setup
 

@@ -1,6 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { isSupabaseConfigured } from '@/config/env'
+import { formatSupabaseAuthError } from '@/lib/supabase/authErrors'
 import { AUTH_STORAGE_KEY, getSupabaseClient } from '@/lib/supabase/client'
 import type { AppRole, BookDifficultyDb, Database } from '@/types/database'
 
@@ -24,7 +25,7 @@ interface AuthState {
   signInWithPassword: (params: {
     email: string
     password: string
-  }) => Promise<{ ok: boolean; role: AppRole | null; error?: string }>
+  }) => Promise<{ ok: boolean; role: AppRole | null; error?: string; unverified?: boolean }>
   signInStaffWithPassword: (params: {
     email: string
     password: string
@@ -36,13 +37,31 @@ interface AuthState {
     department: string
     academicYear: string
     password: string
-  }) => Promise<{ ok: boolean; requiresVerification: boolean; error?: string }>
+  }) => Promise<{
+    ok: boolean
+    requiresVerification: boolean
+    alreadyRegistered?: boolean
+    rateLimited?: boolean
+    cooldownSeconds?: number
+    error?: string
+  }>
   verifyEmailOtp: (params: {
     email: string
     token: string
   }) => Promise<{ ok: boolean; error?: string }>
-  resendVerification: (email: string) => Promise<{ ok: boolean; error?: string }>
-  requestPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>
+  resendVerification: (email: string) => Promise<{
+    ok: boolean
+    rateLimited?: boolean
+    cooldownSeconds?: number
+    error?: string
+  }>
+  requestPasswordReset: (email: string) => Promise<{
+    ok: boolean
+    rateLimited?: boolean
+    cooldownSeconds?: number
+    error?: string
+  }>
+  getEmailCooldownSeconds: (email: string, kind: 'signup' | 'resend' | 'reset') => number
   updatePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>
   uploadAvatarPhoto: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>
   saveOnboarding: (params: {
@@ -64,6 +83,46 @@ let storageListenerRegistered = false
 let initPromise: Promise<void> | null = null
 let inFlightToken: string | null = null
 let inFlightRolePromise: Promise<AppRole | null> | null = null
+const inFlightEmailActions = new Set<string>()
+const emailCooldownsUntil = new Map<string, number>()
+
+const COOLDOWN_STORAGE_PREFIX = 'intellishelf_email_cd_'
+
+function getCooldownKey(email: string, kind: 'signup' | 'resend' | 'reset'): string {
+  return `${kind}:${email.trim().toLowerCase()}`
+}
+
+function readEmailCooldownSeconds(email: string, kind: 'signup' | 'resend' | 'reset'): number {
+  const key = getCooldownKey(email, kind)
+  let until = emailCooldownsUntil.get(key) ?? 0
+  if (!until && typeof window !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(`${COOLDOWN_STORAGE_PREFIX}${key}`)
+      if (raw) until = Number(raw) || 0
+    } catch {
+      // Ignore storage read failures
+    }
+  }
+  const remaining = Math.ceil((until - Date.now()) / 1000)
+  return remaining > 0 ? remaining : 0
+}
+
+function setEmailCooldownSeconds(
+  email: string,
+  kind: 'signup' | 'resend' | 'reset',
+  seconds: number,
+): void {
+  const key = getCooldownKey(email, kind)
+  const until = Date.now() + Math.max(1, seconds) * 1000
+  emailCooldownsUntil.set(key, until)
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(`${COOLDOWN_STORAGE_PREFIX}${key}`, String(until))
+    } catch {
+      // Ignore storage write failures
+    }
+  }
+}
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
@@ -243,8 +302,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       password,
     })
     if (error) {
-      set({ loading: false, error: error.message })
-      return { ok: false, role: null, error: error.message }
+      const formatted = formatSupabaseAuthError(error.message)
+      set({ loading: false, error: formatted.message })
+      return {
+        ok: false,
+        role: null,
+        error: formatted.message,
+        unverified: formatted.isUnverifiedAccount,
+      }
     }
     const resolvedRole = await get().refreshIdentity(data.session)
     return { ok: true, role: resolvedRole }
@@ -261,8 +326,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       password,
     })
     if (error) {
-      set({ loading: false, error: error.message })
-      return { ok: false, role: null, error: error.message }
+      const formatted = formatSupabaseAuthError(error.message)
+      set({ loading: false, error: formatted.message })
+      return { ok: false, role: null, error: formatted.message }
     }
     const resolvedRole = await get().refreshIdentity(data.session)
     if (resolvedRole !== 'librarian') {
@@ -284,34 +350,88 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error: 'Supabase Auth is not configured.',
       }
     }
+
+    const normalizedEmail = email.trim().toLowerCase()
+    const actionKey = getCooldownKey(normalizedEmail, 'signup')
+    if (inFlightEmailActions.has(actionKey)) {
+      return {
+        ok: false,
+        requiresVerification: false,
+        error: 'Your registration request is already in progress. Please wait a moment.',
+      }
+    }
+
+    const activeCooldown = readEmailCooldownSeconds(normalizedEmail, 'signup')
+    if (activeCooldown > 0) {
+      return {
+        ok: false,
+        requiresVerification: false,
+        rateLimited: true,
+        cooldownSeconds: activeCooldown,
+        error: `A verification email was recently requested for ${normalizedEmail}. Please wait ${activeCooldown}s or enter the code already sent to your inbox.`,
+      }
+    }
+
+    inFlightEmailActions.add(actionKey)
     set({ loading: true, error: null })
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo:
-          typeof window !== 'undefined' ? `${window.location.origin}/onboarding` : undefined,
-        // Never send role from client; Postgres trigger enforces 'student' role
-        data: {
-          full_name: fullName.trim(),
-          student_code: studentCode.trim().toUpperCase(),
-          department,
-          academic_year: academicYear,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: {
+          emailRedirectTo:
+            typeof window !== 'undefined' ? `${window.location.origin}/onboarding` : undefined,
+          // Never send role from client; Postgres trigger enforces 'student' role
+          data: {
+            full_name: fullName.trim(),
+            student_code: studentCode.trim().toUpperCase(),
+            department,
+            academic_year: academicYear,
+          },
         },
-      },
-    })
-    if (error) {
-      set({ loading: false, error: error.message })
-      return { ok: false, requiresVerification: false, error: error.message }
-    }
+      })
 
-    if (data.session) {
-      await get().refreshIdentity(data.session)
-      return { ok: true, requiresVerification: false }
-    }
+      if (error) {
+        const formatted = formatSupabaseAuthError(error.message)
+        if (formatted.isRateLimited) {
+          setEmailCooldownSeconds(normalizedEmail, 'signup', formatted.suggestedCooldownSeconds)
+          setEmailCooldownSeconds(normalizedEmail, 'resend', formatted.suggestedCooldownSeconds)
+        }
+        set({ loading: false, error: formatted.message })
+        return {
+          ok: false,
+          requiresVerification: false,
+          alreadyRegistered: formatted.isAlreadyRegistered,
+          rateLimited: formatted.isRateLimited,
+          cooldownSeconds: formatted.suggestedCooldownSeconds || undefined,
+          error: formatted.message,
+        }
+      }
 
-    set({ loading: false })
-    return { ok: true, requiresVerification: true }
+      // When email confirmation is active and user already exists, Supabase returns identities: []
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        const formatted = formatSupabaseAuthError('User already registered')
+        set({ loading: false, error: formatted.message })
+        return {
+          ok: false,
+          requiresVerification: false,
+          alreadyRegistered: true,
+          error: formatted.message,
+        }
+      }
+
+      if (data.session) {
+        await get().refreshIdentity(data.session)
+        return { ok: true, requiresVerification: false }
+      }
+
+      setEmailCooldownSeconds(normalizedEmail, 'signup', 60)
+      setEmailCooldownSeconds(normalizedEmail, 'resend', 60)
+      set({ loading: false })
+      return { ok: true, requiresVerification: true, cooldownSeconds: 60 }
+    } finally {
+      inFlightEmailActions.delete(actionKey)
+    }
   },
 
   verifyEmailOtp: async ({ email, token }) => {
@@ -319,13 +439,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
     set({ loading: true, error: null })
     const { data, error } = await supabase.auth.verifyOtp({
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       token: token.trim(),
       type: 'signup',
     })
     if (error) {
-      set({ loading: false, error: error.message })
-      return { ok: false, error: error.message }
+      const formatted = formatSupabaseAuthError(error.message)
+      set({ loading: false, error: formatted.message })
+      return { ok: false, error: formatted.message }
     }
     if (data.session) {
       await get().refreshIdentity(data.session)
@@ -338,24 +459,95 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   resendVerification: async (email) => {
     const supabase = getSupabaseClient()
     if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: email.trim(),
-    })
-    return error ? { ok: false, error: error.message } : { ok: true }
+    const normalizedEmail = email.trim().toLowerCase()
+    const actionKey = getCooldownKey(normalizedEmail, 'resend')
+    if (inFlightEmailActions.has(actionKey)) {
+      return { ok: false, error: 'Resend already in progress. Please wait.' }
+    }
+
+    const activeCooldown = readEmailCooldownSeconds(normalizedEmail, 'resend')
+    if (activeCooldown > 0) {
+      return {
+        ok: false,
+        rateLimited: true,
+        cooldownSeconds: activeCooldown,
+        error: `Please wait ${activeCooldown}s before requesting another verification email.`,
+      }
+    }
+
+    inFlightEmailActions.add(actionKey)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: normalizedEmail,
+      })
+      if (error) {
+        const formatted = formatSupabaseAuthError(error.message)
+        if (formatted.isRateLimited) {
+          setEmailCooldownSeconds(normalizedEmail, 'resend', formatted.suggestedCooldownSeconds)
+        }
+        return {
+          ok: false,
+          rateLimited: formatted.isRateLimited,
+          cooldownSeconds: formatted.suggestedCooldownSeconds || undefined,
+          error: formatted.message,
+        }
+      }
+      setEmailCooldownSeconds(normalizedEmail, 'resend', 60)
+      return { ok: true, cooldownSeconds: 60 }
+    } finally {
+      inFlightEmailActions.delete(actionKey)
+    }
   },
 
   requestPasswordReset: async (email) => {
     const supabase = getSupabaseClient()
     if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
+    const normalizedEmail = email.trim().toLowerCase()
+    const actionKey = getCooldownKey(normalizedEmail, 'reset')
+    if (inFlightEmailActions.has(actionKey)) {
+      return { ok: false, error: 'Recovery email request already in progress.' }
+    }
+
+    const activeCooldown = readEmailCooldownSeconds(normalizedEmail, 'reset')
+    if (activeCooldown > 0) {
+      return {
+        ok: false,
+        rateLimited: true,
+        cooldownSeconds: activeCooldown,
+        error: `Please wait ${activeCooldown}s before requesting another password reset email.`,
+      }
+    }
+
+    inFlightEmailActions.add(actionKey)
     set({ loading: true, error: null })
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo:
-        typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined,
-    })
-    set({ loading: false, error: error?.message ?? null })
-    return error ? { ok: false, error: error.message } : { ok: true }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo:
+          typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined,
+      })
+      if (error) {
+        const formatted = formatSupabaseAuthError(error.message)
+        if (formatted.isRateLimited) {
+          setEmailCooldownSeconds(normalizedEmail, 'reset', formatted.suggestedCooldownSeconds)
+        }
+        set({ loading: false, error: formatted.message })
+        return {
+          ok: false,
+          rateLimited: formatted.isRateLimited,
+          cooldownSeconds: formatted.suggestedCooldownSeconds || undefined,
+          error: formatted.message,
+        }
+      }
+      setEmailCooldownSeconds(normalizedEmail, 'reset', 60)
+      set({ loading: false, error: null })
+      return { ok: true, cooldownSeconds: 60 }
+    } finally {
+      inFlightEmailActions.delete(actionKey)
+    }
   },
+
+  getEmailCooldownSeconds: (email, kind) => readEmailCooldownSeconds(email, kind),
 
   updatePassword: async (newPassword) => {
     const supabase = getSupabaseClient()

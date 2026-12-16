@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ArrowRight,
@@ -50,6 +50,7 @@ export function LoginPage() {
   const pushToast = useToastStore((state) => state.push)
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
 
   const redirectTo = (location.state as { from?: string } | null)?.from
 
@@ -73,6 +74,7 @@ export function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     setFormError(null)
+    setUnverifiedEmail(null)
     if (!supabaseReady) {
       pushToast({
         title: 'Supabase environment not configured',
@@ -90,10 +92,13 @@ export function LoginPage() {
 
     if (!res.ok) {
       setFormError(res.error ?? 'Unable to verify student credentials.')
+      if (res.unverified) {
+        setUnverifiedEmail(data.identifier.trim())
+      }
       pushToast({
-        title: 'Sign in failed',
+        title: res.unverified ? 'Email verification pending' : 'Sign in failed',
         description: res.error ?? 'Check your college email and password.',
-        tone: 'error',
+        tone: res.unverified ? 'warning' : 'error',
       })
       return
     }
@@ -145,9 +150,19 @@ export function LoginPage() {
           {formError ? (
             <div
               role="alert"
-              className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
+              className="space-y-2 rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
             >
-              {formError}
+              <p>{formError}</p>
+              {unverifiedEmail ? (
+                <Link
+                  to={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                  state={{ email: unverifiedEmail }}
+                  className="inline-flex items-center gap-1 font-semibold text-brand-blue underline dark:text-[#E1B86A]"
+                >
+                  <span>Verify existing unverified account</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : null}
             </div>
           ) : null}
 
@@ -495,14 +510,69 @@ const registerSchema = z
 
 type RegisterFormValues = z.infer<typeof registerSchema>
 
+const REG_DRAFT_STORAGE_KEY = 'intellishelf_reg_draft_v1'
+
+function readRegistrationDraft(): Partial<RegisterFormValues> {
+  if (typeof window === 'undefined') {
+    return { department: 'Computer Science & Engineering', academicYear: '2nd Year' }
+  }
+  try {
+    const raw = window.sessionStorage.getItem(REG_DRAFT_STORAGE_KEY)
+    if (!raw) return { department: 'Computer Science & Engineering', academicYear: '2nd Year' }
+    const parsed = JSON.parse(raw) as Partial<RegisterFormValues>
+    return {
+      fullName: parsed.fullName ?? '',
+      email: parsed.email ?? '',
+      studentId: parsed.studentId ?? '',
+      department: parsed.department ?? 'Computer Science & Engineering',
+      academicYear: parsed.academicYear ?? '2nd Year',
+    }
+  } catch {
+    return { department: 'Computer Science & Engineering', academicYear: '2nd Year' }
+  }
+}
+
+function saveRegistrationDraft(
+  data: Pick<
+    RegisterFormValues,
+    'fullName' | 'email' | 'studentId' | 'department' | 'academicYear'
+  >,
+) {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(
+      REG_DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        fullName: data.fullName,
+        email: data.email,
+        studentId: data.studentId,
+        department: data.department,
+        academicYear: data.academicYear,
+      }),
+    )
+  } catch {
+    // Ignore storage write failures
+  }
+}
+
+function clearRegistrationDraft() {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.removeItem(REG_DRAFT_STORAGE_KEY)
+  } catch {
+    // Ignore storage clear failures
+  }
+}
+
 /**
- * Page 9 — Student registration interface with Zod validation, Supabase Auth signup,
- * email verification state, and strict server-enforced student role assignment.
+ * Page 9 — Student registration interface with Zod validation, duplicate-submission prevention,
+ * rate-limit cooldown handling, preserved draft details on errors, and unverified account recovery.
  */
 export function RegisterPage() {
   const navigate = useNavigate()
   const supabaseReady = isSupabaseConfigured()
   const signUpStudent = useAuthStore((state) => state.signUpStudent)
+  const getEmailCooldownSeconds = useAuthStore((state) => state.getEmailCooldownSeconds)
   const authLoading = useAuthStore((state) => state.loading)
   const authSession = useAuthStore((state) => state.session)
   const authRole = useAuthStore((state) => state.role)
@@ -511,17 +581,28 @@ export function RegisterPage() {
   const pushToast = useToastStore((state) => state.push)
 
   const [formError, setFormError] = useState<string | null>(null)
+  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null)
+  const [recoveryKind, setRecoveryKind] = useState<'rate-limit' | 'already-registered' | null>(null)
+  const [signupCooldown, setSignupCooldown] = useState<number>(() => {
+    const draftEmail = readRegistrationDraft().email ?? ''
+    return draftEmail ? getEmailCooldownSeconds(draftEmail, 'signup') : 0
+  })
+
+  useEffect(() => {
+    if (signupCooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setSignupCooldown((s) => Math.max(0, s - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [signupCooldown])
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      department: 'Computer Science & Engineering',
-      academicYear: '2nd Year',
-    },
+    defaultValues: readRegistrationDraft(),
   })
 
   if (supabaseReady && authInitialized && authSession && !signingOut) {
@@ -531,7 +612,13 @@ export function RegisterPage() {
   }
 
   const onSubmit = async (data: RegisterFormValues) => {
+    if (authLoading || isSubmitting || signupCooldown > 0) return
     setFormError(null)
+    setRecoveryEmail(null)
+    setRecoveryKind(null)
+    // Preserve non-sensitive student details cleanly in case request fails or user visits recovery
+    saveRegistrationDraft(data)
+
     if (!supabaseReady) {
       pushToast({
         title: 'Registration validated (Preview Mode)',
@@ -554,8 +641,17 @@ export function RegisterPage() {
 
     if (!res.ok) {
       setFormError(res.error ?? 'Could not create student account.')
+      setRecoveryEmail(data.email.trim())
+      if (res.rateLimited) {
+        setRecoveryKind('rate-limit')
+        setSignupCooldown(res.cooldownSeconds ?? 180)
+      } else if (res.alreadyRegistered) {
+        setRecoveryKind('already-registered')
+      }
       return
     }
+
+    clearRegistrationDraft()
 
     if (res.requiresVerification) {
       pushToast({
@@ -596,9 +692,29 @@ export function RegisterPage() {
             {formError ? (
               <div
                 role="alert"
-                className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
+                className="space-y-2.5 rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-3 text-xs font-medium text-brand-error"
               >
-                {formError}
+                <p>{formError}</p>
+                {recoveryEmail && recoveryKind ? (
+                  <div className="flex flex-wrap gap-3 pt-0.5">
+                    <Link
+                      to={`/verify-email?email=${encodeURIComponent(recoveryEmail)}`}
+                      state={{ email: recoveryEmail }}
+                      className="inline-flex items-center gap-1 font-semibold text-brand-blue underline dark:text-[#E1B86A]"
+                    >
+                      <span>Enter verification code</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    {recoveryKind === 'already-registered' ? (
+                      <Link
+                        to="/login"
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--is-text)] underline"
+                      >
+                        <span>Sign in instead</span>
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -678,10 +794,14 @@ export function RegisterPage() {
               type="submit"
               variant="primary"
               size="lg"
-              disabled={authLoading}
+              disabled={authLoading || isSubmitting || signupCooldown > 0}
               className="w-full"
             >
-              {authLoading ? 'Creating account...' : 'Create Student Account'}
+              {authLoading || isSubmitting
+                ? 'Creating account & dispatching verification...'
+                : signupCooldown > 0
+                  ? `Please wait ${signupCooldown}s before retrying`
+                  : 'Create Student Account'}
             </Button>
           </form>
         </Card>
@@ -710,6 +830,7 @@ export function VerifyEmailPage() {
   const supabaseReady = isSupabaseConfigured()
   const verifyEmailOtp = useAuthStore((state) => state.verifyEmailOtp)
   const resendVerification = useAuthStore((state) => state.resendVerification)
+  const getEmailCooldownSeconds = useAuthStore((state) => state.getEmailCooldownSeconds)
   const authSession = useAuthStore((state) => state.session)
   const authRole = useAuthStore((state) => state.role)
   const studentProfile = useAuthStore((state) => state.studentProfile)
@@ -718,6 +839,7 @@ export function VerifyEmailPage() {
   const initialEmail =
     searchParams.get('email') || (location.state as { email?: string } | null)?.email || ''
   const [email, setEmail] = useState(initialEmail)
+  const initialCooldown = initialEmail ? getEmailCooldownSeconds(initialEmail, 'resend') : 0
 
   if (supabaseReady && authSession && !signingOut) {
     if (authRole === 'librarian') {
@@ -749,6 +871,7 @@ export function VerifyEmailPage() {
           <GoldenKeyOtpVerification
             email={email}
             codeLength={6}
+            initialCooldownSeconds={initialCooldown}
             allowEmailEdit={!initialEmail}
             onEmailChange={setEmail}
             onVerify={async (token) => {
@@ -792,6 +915,17 @@ export function ForgotPasswordPage() {
   const authLoading = useAuthStore((state) => state.loading)
   const pushToast = useToastStore((state) => state.push)
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null)
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [resetCooldown, setResetCooldown] = useState(0)
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setResetCooldown((s) => Math.max(0, s - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resetCooldown])
+
   const {
     register,
     handleSubmit,
@@ -801,20 +935,27 @@ export function ForgotPasswordPage() {
   })
 
   const handleResetRequest = async (vals: z.infer<typeof forgotSchema>) => {
+    if (authLoading || resetCooldown > 0) return
+    setResetError(null)
     if (!supabaseReady) {
       setSubmittedEmail(vals.email)
       return
     }
     const res = await requestPasswordReset(vals.email)
     if (!res.ok) {
+      setResetError(res.error ?? 'Could not dispatch reset email.')
+      if (res.cooldownSeconds && res.cooldownSeconds > 0) {
+        setResetCooldown(res.cooldownSeconds)
+      }
       pushToast({
-        title: 'Recovery request failed',
+        title: res.rateLimited ? 'Please wait before retrying' : 'Recovery request failed',
         description: res.error ?? 'Could not dispatch reset email.',
-        tone: 'error',
+        tone: res.rateLimited ? 'warning' : 'error',
       })
       return
     }
     setSubmittedEmail(vals.email)
+    setResetCooldown(res.cooldownSeconds ?? 60)
     pushToast({
       title: 'Recovery email sent',
       description: `Check ${vals.email} for the time-limited reset link.`,
@@ -856,6 +997,14 @@ export function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(handleResetRequest)} className="space-y-4" noValidate>
+            {resetError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
+              >
+                {resetError}
+              </div>
+            ) : null}
             <div>
               <Input
                 label="Registered Email"
@@ -867,8 +1016,17 @@ export function ForgotPasswordPage() {
                 <p className="mt-1 text-xs text-brand-error">{errors.email.message}</p>
               ) : null}
             </div>
-            <Button type="submit" variant="primary" disabled={authLoading} className="w-full">
-              {authLoading ? 'Sending...' : 'Send Recovery Link'}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={authLoading || resetCooldown > 0}
+              className="w-full"
+            >
+              {authLoading
+                ? 'Sending...'
+                : resetCooldown > 0
+                  ? `Wait ${resetCooldown}s before retrying`
+                  : 'Send Recovery Link'}
             </Button>
           </form>
         )}

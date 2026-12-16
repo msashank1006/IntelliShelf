@@ -31,6 +31,18 @@ enable_signup = true
 [auth.email]
 enabled = true
 enable_confirmations = true
+max_frequency = "60s"
+
+# Production Custom SMTP is configured in Supabase Dashboard -> Authentication -> Email -> SMTP Settings
+# (or via [auth.email.smtp] with env(RESEND_API_KEY) for CLI push — never commit real credentials).
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.resend.com"
+# port = 465
+# user = "resend"
+# pass = "env(RESEND_API_KEY)"
+# admin_email = "library@yourdomain.edu"
+# sender_name = "IntelliShelf Library"
 
 [storage]
 enabled = true
