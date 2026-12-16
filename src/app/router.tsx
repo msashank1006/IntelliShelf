@@ -328,6 +328,14 @@ export function AppRouter() {
             }
           />
           <Route
+            path="notifications"
+            element={
+              <LazyBoundary>
+                <NotificationsPage />
+              </LazyBoundary>
+            }
+          />
+          <Route
             path="settings"
             element={
               <LazyBoundary>

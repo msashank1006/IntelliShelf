@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Bot,
   Compass,
@@ -61,20 +62,52 @@ export function StudentPortalShell() {
  */
 export function LibrarianPortalShell() {
   const reservations = useLibraryStore((state) => state.reservations)
-  const pendingRes = reservations.filter((r) => r.status === 'pending').length
+  const renewalRequests = useLibraryStore((state) => state.renewalRequests)
+  const notifications = useLibraryStore((state) => state.notifications)
+  const activeStudentId = useLibraryStore((state) => state.activeStudentId)
+
+  const pendingCirculation =
+    reservations.filter((r) => r.status === 'pending').length +
+    renewalRequests.filter((r) => r.status === 'pending').length
+  const unreadAlerts = notifications.filter(
+    (n) => n.studentId === activeStudentId && !n.read,
+  ).length
 
   const items: PortalNavItem[] = [
     { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Book Management', to: '/admin/books', icon: BookOpen },
     { label: 'Library Layout', to: '/admin/layout', icon: MapIcon },
     { label: 'Students', to: '/admin/students', icon: Users },
-    { label: 'Circulation', to: '/admin/transactions', icon: Repeat, badgeCount: pendingRes },
+    {
+      label: 'Circulation',
+      to: '/admin/transactions',
+      icon: Repeat,
+      badgeCount: pendingCirculation,
+    },
     { label: 'QR Management', to: '/admin/qr', icon: QrCode },
     { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
-    { label: 'Settings', to: '/admin/settings', icon: Settings },
+    {
+      label: 'Notifications',
+      to: '/admin/notifications',
+      icon: Bell,
+      badgeCount: unreadAlerts,
+    },
   ]
 
-  return <PortalLayout portalTitle="Librarian Portal" portalKind="librarian" navItems={items} />
+  const settingsItem: PortalNavItem = {
+    label: 'Settings',
+    to: '/admin/settings',
+    icon: Settings,
+  }
+
+  return (
+    <PortalLayout
+      portalTitle="Librarian Portal"
+      portalKind="librarian"
+      navItems={items}
+      bottomNavItem={settingsItem}
+    />
+  )
 }
 
 /**

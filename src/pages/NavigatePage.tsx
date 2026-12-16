@@ -61,12 +61,20 @@ export function NavigatePage() {
 
   const urlBookId = searchParams.get('bookId')
   const urlCopyId = searchParams.get('copyId')
+  const urlRackId = searchParams.get('rackId')
 
   useEffect(() => {
     if (urlBookId) {
       setNavigationTarget(urlBookId, urlCopyId)
+      return
     }
-  }, [urlBookId, urlCopyId, setNavigationTarget])
+    if (urlRackId) {
+      const rackCopy = copies.find((c) => c.rackId === urlRackId)
+      if (rackCopy) {
+        setNavigationTarget(rackCopy.bookId, rackCopy.id)
+      }
+    }
+  }, [urlBookId, urlCopyId, urlRackId, copies, setNavigationTarget])
 
   const selectedBook =
     books.find((b) => b.id === (urlBookId || selectedNavigationBookId)) ?? books[0]

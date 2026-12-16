@@ -414,6 +414,67 @@ export function QRScannerPage() {
                 </Button>
               </div>
             ) : null}
+
+            {decodedPayload?.type === 'rack' ? (
+              <div className="space-y-3 rounded-xl border border-brand-blue/35 bg-brand-blue/10 p-4">
+                <div className="flex items-center gap-2">
+                  <Compass
+                    className="h-4 w-4 text-brand-blue dark:text-[#E1B86A]"
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-display text-sm font-bold text-[var(--is-text)]">
+                    Rack {decodedPayload.code} Identified
+                  </h3>
+                </div>
+                <p className="text-xs text-[var(--is-text-secondary)]">
+                  {matchedRack
+                    ? `${matchedRack.label} (${matchedRack.subject})`
+                    : `Floor ${decodedPayload.floorId}`}
+                </p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate(`/navigate?rackId=${decodedPayload.rackId}`)}
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Navigate to Rack {decodedPayload.code}</span>
+                </Button>
+              </div>
+            ) : null}
+          </Card>
+
+          {/* Quick-Select Start Checkpoint for Simplified 1-Tap QR Navigation */}
+          <Card className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-[var(--is-text)]">
+                Quick-Set 3D Starting Checkpoint
+              </h2>
+              <Badge variant="teal">1-Tap Wayfinding</Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {layout.nodes
+                .filter((n) => n.isCheckpoint)
+                .slice(0, 4)
+                .map((node) => (
+                  <Button
+                    key={node.id}
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setStartNodeId(node.id)
+                      pushToast({
+                        title: 'Starting point updated',
+                        description: node.label,
+                        tone: 'success',
+                      })
+                      navigate(returnTo || '/navigate')
+                    }}
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                    <span>{node.label}</span>
+                  </Button>
+                ))}
+            </div>
           </Card>
 
           {/* Demonstration Test QR Codes */}

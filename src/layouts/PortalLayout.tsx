@@ -92,6 +92,7 @@ export function PortalLayout({
   const backendSyncStatus = useLibraryStore((state) => state.backendSyncStatus)
   const authProfile = useAuthStore((state) => state.profile)
   const authStudentProfile = useAuthStore((state) => state.studentProfile)
+  const authLibrarianProfile = useAuthStore((state) => state.librarianProfile)
   const signOutAuth = useAuthStore((state) => state.signOut)
   const supabaseReady = isSupabaseConfigured()
 
@@ -101,13 +102,17 @@ export function PortalLayout({
       ? authProfile.full_name
       : portalKind === 'student'
         ? (activeStudent?.name ?? 'Student Member')
-        : 'Librarian Demo'
+        : 'Librarian Staff'
   const displayCode =
-    supabaseReady && authStudentProfile
-      ? authStudentProfile.student_code
-      : portalKind === 'student'
-        ? (activeStudent?.studentCode ?? 'Student')
-        : 'Staff Portal'
+    supabaseReady && portalKind === 'librarian' && authLibrarianProfile
+      ? `${authLibrarianProfile.staff_code} · ${authLibrarianProfile.title}`
+      : supabaseReady && authStudentProfile
+        ? authStudentProfile.student_code
+        : portalKind === 'student'
+          ? (activeStudent?.studentCode ?? 'Student')
+          : 'Staff Portal'
+  const notificationsRoute =
+    portalKind === 'librarian' ? '/admin/notifications' : '/student/notifications'
   const myNotifications = notifications.filter((n) => n.studentId === activeStudentId)
   const unreadCount = myNotifications.filter((n) => !n.read).length
 
@@ -506,7 +511,7 @@ export function PortalLayout({
 
                   <div className="mt-2.5 border-t border-[var(--is-border)] pt-2 text-center">
                     <Link
-                      to="/student/notifications"
+                      to={notificationsRoute}
                       onClick={() => setNotificationsOpen(false)}
                       className="text-xs font-semibold text-brand-blue hover:underline dark:text-brand-cyan"
                     >
@@ -552,7 +557,7 @@ export function PortalLayout({
                         ? (authStudentProfile?.department ??
                           activeStudent?.department ??
                           'Student Portal')
-                        : 'Administration Mode'}
+                        : (authLibrarianProfile?.desk_location ?? 'Main Circulation Desk')}
                     </p>
                   </div>
                   <div className="space-y-1 pt-1.5">
