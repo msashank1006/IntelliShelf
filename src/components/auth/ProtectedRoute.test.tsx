@@ -134,4 +134,33 @@ describe('ProtectedRoute authorization checks', () => {
     expect(screen.getByText('Student Secret')).toBeInTheDocument()
     expect(screen.queryByText('Login Gate')).not.toBeInTheDocument()
   })
+
+  it('redirects unauthenticated librarian routes to /admin/login instead of student /login', () => {
+    useAuthStore.setState({
+      session: null,
+      user: null,
+      role: null,
+      loading: false,
+      initialized: true,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/admin/dashboard']}>
+        <Routes>
+          <Route path="/admin/login" element={<div>Staff Login Gate</div>} />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute requiredRole="librarian">
+                <div>Admin Console</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Staff Login Gate')).toBeInTheDocument()
+    expect(screen.queryByText('Admin Console')).not.toBeInTheDocument()
+  })
 })

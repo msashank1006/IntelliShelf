@@ -17,6 +17,8 @@ import {
   OnboardingPage,
   RegisterPage,
   ResetPasswordPage,
+  StaffLoginPage,
+  VerifyEmailPage,
 } from '@/pages/AuthPages'
 import { BookDetailsPage } from '@/pages/BookDetailsPage'
 import { ExplorePage } from '@/pages/ExplorePage'
@@ -128,7 +130,10 @@ export function AppRouter() {
 
           {/* Auth & Onboarding */}
           <Route path="login" element={<LoginPage />} />
+          <Route path="signup" element={<RegisterPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="verify-email" element={<VerifyEmailPage />} />
+          <Route path="admin/login" element={<StaffLoginPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="onboarding" element={<OnboardingPage />} />

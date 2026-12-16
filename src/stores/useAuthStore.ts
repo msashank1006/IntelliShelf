@@ -25,6 +25,10 @@ interface AuthState {
     email: string
     password: string
   }) => Promise<{ ok: boolean; role: AppRole | null; error?: string }>
+  signInStaffWithPassword: (params: {
+    email: string
+    password: string
+  }) => Promise<{ ok: boolean; role: AppRole | null; error?: string }>
   signUpStudent: (params: {
     fullName: string
     email: string
@@ -33,9 +37,14 @@ interface AuthState {
     academicYear: string
     password: string
   }) => Promise<{ ok: boolean; requiresVerification: boolean; error?: string }>
+  verifyEmailOtp: (params: {
+    email: string
+    token: string
+  }) => Promise<{ ok: boolean; error?: string }>
   resendVerification: (email: string) => Promise<{ ok: boolean; error?: string }>
   requestPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>
   updatePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>
+  uploadAvatarPhoto: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>
   saveOnboarding: (params: {
     department: string
     academicYear: string
@@ -241,6 +250,31 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return { ok: true, role: resolvedRole }
   },
 
+  signInStaffWithPassword: async ({ email, password }) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) {
+      return { ok: false, role: null, error: 'Supabase Auth is not configured.' }
+    }
+    set({ loading: true, error: null })
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+    if (error) {
+      set({ loading: false, error: error.message })
+      return { ok: false, role: null, error: error.message }
+    }
+    const resolvedRole = await get().refreshIdentity(data.session)
+    if (resolvedRole !== 'librarian') {
+      await get().signOut()
+      const msg =
+        'Access denied: this portal is restricted to authorized Library Staff. Please sign in through the Student Login page.'
+      set({ loading: false, error: msg })
+      return { ok: false, role: resolvedRole, error: msg }
+    }
+    return { ok: true, role: resolvedRole }
+  },
+
   signUpStudent: async ({ fullName, email, studentCode, department, academicYear, password }) => {
     const supabase = getSupabaseClient()
     if (!supabase) {
@@ -280,6 +314,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return { ok: true, requiresVerification: true }
   },
 
+  verifyEmailOtp: async ({ email, token }) => {
+    const supabase = getSupabaseClient()
+    if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
+    set({ loading: true, error: null })
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: 'signup',
+    })
+    if (error) {
+      set({ loading: false, error: error.message })
+      return { ok: false, error: error.message }
+    }
+    if (data.session) {
+      await get().refreshIdentity(data.session)
+    } else {
+      set({ loading: false })
+    }
+    return { ok: true }
+  },
+
   resendVerification: async (email) => {
     const supabase = getSupabaseClient()
     if (!supabase) return { ok: false, error: 'Supabase Auth is not configured.' }
@@ -309,6 +364,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     set({ loading: false, error: error?.message ?? null })
     return error ? { ok: false, error: error.message } : { ok: true }
+  },
+
+  uploadAvatarPhoto: async (file) => {
+    const allowedMime = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    if (!allowedMime.has(file.type)) {
+      return { ok: false, error: 'Only JPEG, PNG, or WebP images are supported.' }
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return { ok: false, error: 'Profile photo must be 2 MB or smaller.' }
+    }
+    const supabase = getSupabaseClient()
+    const uid = get().user?.id
+    if (!supabase || !uid) {
+      return { ok: false, error: 'Authenticated session required.' }
+    }
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = `${uid}/avatar-${Date.now()}.${ext}`
+    const { error: uploadErr } = await supabase.storage.from('avatars').upload(path, file, {
+      contentType: file.type,
+      upsert: true,
+    })
+    if (uploadErr) return { ok: false, error: uploadErr.message }
+
+    const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+    const { error: profErr } = await supabase
+      .from('profiles')
+      .update({ avatar_url: data.publicUrl })
+      .eq('id', uid)
+    if (profErr) return { ok: false, error: profErr.message }
+
+    await get().refreshIdentity(get().session)
+    return { ok: true, url: data.publicUrl }
   },
 
   saveOnboarding: async ({ department, academicYear, interests, preferredDifficulty }) => {

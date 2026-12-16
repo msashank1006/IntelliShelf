@@ -64,43 +64,36 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      to="/student/scan"
-                      className="text-sm text-[var(--is-text-secondary)] transition-colors hover:text-brand-blue dark:hover:text-brand-cyan"
-                    >
-                      QR Scanner
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
                       to="/navigate"
                       className="text-sm text-[var(--is-text-secondary)] transition-colors hover:text-brand-blue dark:hover:text-brand-cyan"
                     >
                       3D Library Navigation
                     </Link>
                   </li>
+                  <li>
+                    <Link
+                      to="/admin/login"
+                      className="text-xs text-[var(--is-text-muted)] transition-colors hover:text-brand-blue dark:hover:text-[#E1B86A]"
+                    >
+                      Library Staff Portal
+                    </Link>
+                  </li>
                 </>
               ) : (
-                FOOTER_PORTAL_ITEMS.filter((item) =>
-                  showExplicitDemo ? true : !item.label.includes('Demo'),
-                )
-                  .concat(
-                    showExplicitDemo
-                      ? []
-                      : [
-                          { label: 'Sign In', to: '/login' },
-                          { label: 'Create Student Account', to: '/register' },
-                        ],
-                  )
-                  .map((item) => (
-                    <li key={item.to}>
-                      <Link
-                        to={item.to}
-                        className="text-sm text-[var(--is-text-secondary)] transition-colors hover:text-brand-blue dark:hover:text-brand-cyan"
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))
+                FOOTER_PORTAL_ITEMS.map((item) => (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      className={
+                        item.to === '/admin/login'
+                          ? 'text-xs text-[var(--is-text-muted)] transition-colors hover:text-brand-blue dark:hover:text-[#E1B86A]'
+                          : 'text-sm text-[var(--is-text-secondary)] transition-colors hover:text-brand-blue dark:hover:text-brand-cyan'
+                      }
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))
               )}
             </ul>
           </nav>

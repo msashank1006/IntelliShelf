@@ -21,8 +21,8 @@ export const FOOTER_PUBLIC_ITEMS: NavItem[] = [
 ]
 
 export const FOOTER_PORTAL_ITEMS: NavItem[] = [
-  { label: 'Student Dashboard (Demo)', to: '/student/dashboard' },
-  { label: 'QR Scanner', to: '/student/scan' },
-  { label: 'Librarian Portal (Demo)', to: '/admin/dashboard' },
-  { label: '3D Layout Editor', to: '/admin/layout' },
+  { label: 'Student Login', to: '/login' },
+  { label: 'Student Registration', to: '/signup' },
+  { label: '3D Library Navigation', to: '/navigate' },
+  { label: 'Library Staff Portal', to: '/admin/login' },
 ]

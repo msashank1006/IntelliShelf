@@ -620,10 +620,10 @@ export function HomePage() {
                 <>
                   <Link to="/login">
                     <Button variant="primary" size="lg">
-                      Sign In to IntelliShelf
+                      Student Sign In
                     </Button>
                   </Link>
-                  <Link to="/register">
+                  <Link to="/signup">
                     <Button
                       variant="outline"
                       size="lg"

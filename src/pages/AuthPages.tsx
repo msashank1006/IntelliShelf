@@ -3,16 +3,18 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   KeyRound,
-  MailCheck,
-  Shield,
+  Lock,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
+import { GoldenKeyOtpVerification } from '@/components/auth/GoldenKeyOtpVerification'
 import { Container } from '@/components/layout'
 import { Badge, BrandMark, Button, Card, Input, Select } from '@/components/ui'
 import { isSupabaseConfigured } from '@/config/env'
@@ -23,7 +25,7 @@ import { useToastStore } from '@/stores/useToastStore'
 import type { BookDifficulty, SubjectCategory } from '@/types/library'
 
 const loginSchema = z.object({
-  identifier: z.string().email('Enter a valid academic email address'),
+  identifier: z.string().email('Enter a valid college email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   rememberMe: z.boolean().optional(),
 })
@@ -31,14 +33,14 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>
 
 /**
- * Page 8 — Login interface powered by Supabase Auth with strict server-verified role routing
- * and explicit local demo portal preview links when unconfigured.
+ * Page 8 — Student Login ONLY (strictly separated from Library Staff authentication).
  */
 export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const supabaseReady = isSupabaseConfigured()
   const signInWithPassword = useAuthStore((state) => state.signInWithPassword)
+  const signOut = useAuthStore((state) => state.signOut)
   const authLoading = useAuthStore((state) => state.loading)
   const authSession = useAuthStore((state) => state.session)
   const authRole = useAuthStore((state) => state.role)
@@ -61,7 +63,11 @@ export function LoginPage() {
 
   if (supabaseReady && authInitialized && authSession && !signingOut) {
     const destination =
-      redirectTo || (authRole === 'librarian' ? '/admin/dashboard' : '/student/dashboard')
+      authRole === 'librarian'
+        ? '/admin/dashboard'
+        : redirectTo && !redirectTo.startsWith('/admin')
+          ? redirectTo
+          : '/student/dashboard'
     return <Navigate to={destination} replace />
   }
 
@@ -71,7 +77,7 @@ export function LoginPage() {
       pushToast({
         title: 'Supabase environment not configured',
         description:
-          'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local for live sign-in, or use Demo access below.',
+          'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local for live student sign-in.',
         tone: 'info',
       })
       return
@@ -83,29 +89,37 @@ export function LoginPage() {
     })
 
     if (!res.ok) {
-      setFormError(res.error ?? 'Unable to verify credentials.')
+      setFormError(res.error ?? 'Unable to verify student credentials.')
       pushToast({
         title: 'Sign in failed',
-        description: res.error ?? 'Check your email and password.',
+        description: res.error ?? 'Check your college email and password.',
         tone: 'error',
+      })
+      return
+    }
+
+    if (res.role === 'librarian') {
+      await signOut()
+      const msg =
+        'Library staff accounts must sign in through the dedicated Library Staff Portal (/admin/login).'
+      setFormError(msg)
+      pushToast({
+        title: 'Use Staff Portal',
+        description: msg,
+        tone: 'warning',
       })
       return
     }
 
     pushToast({
       title: 'Signed in successfully',
-      description:
-        res.role === 'librarian' ? 'Librarian session authenticated.' : 'Welcome to IntelliShelf.',
+      description: 'Welcome back to your IntelliShelf student portal.',
       tone: 'success',
     })
 
-    if (redirectTo) {
-      navigate(redirectTo, { replace: true })
-    } else {
-      navigate(res.role === 'librarian' ? '/admin/dashboard' : '/student/dashboard', {
-        replace: true,
-      })
-    }
+    const target =
+      redirectTo && !redirectTo.startsWith('/admin') ? redirectTo : '/student/dashboard'
+    navigate(target, { replace: true })
   }
 
   return (
@@ -115,16 +129,15 @@ export function LoginPage() {
           <BrandMark />
           <div className="pt-1">
             <Badge variant={supabaseReady ? 'teal' : 'warning'}>
-              {supabaseReady ? 'Supabase Auth Active' : 'Local Preview Mode (.env.local unset)'}
+              {supabaseReady ? 'Supabase Auth Active · Student Portal' : 'Student Preview Mode'}
             </Badge>
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold text-[var(--is-text)]">
-            Sign in to IntelliShelf
+            Student Sign In
           </h1>
           <p className="text-sm text-[var(--is-text-muted)]">
-            {supabaseReady
-              ? 'Use your verified student or staff credentials to access your library portal.'
-              : 'Live authentication activates automatically once Supabase environment variables are configured.'}
+            Sign in with your college email and password to access your books, due dates, and 3D
+            shelf routes.
           </p>
         </div>
 
@@ -141,9 +154,9 @@ export function LoginPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div>
               <Input
-                label="Academic Email"
+                label="College Email"
                 type="email"
-                placeholder="student@university.edu"
+                placeholder="student@college.edu"
                 autoComplete="email"
                 {...register('identifier')}
               />
@@ -206,32 +219,20 @@ export function LoginPage() {
           {!supabaseReady ? (
             <div className="space-y-2.5 border-t border-[var(--is-border)] pt-4">
               <p className="text-center text-xs font-medium text-[var(--is-text-muted)]">
-                Explore Frontend Portals (Local Demo Mode)
+                Local Preview Mode
               </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setDemoRole('student')
-                    navigate('/student/dashboard')
-                  }}
-                >
-                  <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Student Demo</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setDemoRole('librarian')
-                    navigate('/admin/dashboard')
-                  }}
-                >
-                  <Shield className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
-                  <span>Librarian Demo</span>
-                </Button>
-              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  setDemoRole('student')
+                  navigate('/student/dashboard')
+                }}
+              >
+                <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Open Student Demo Dashboard</span>
+              </Button>
             </div>
           ) : null}
         </Card>
@@ -239,12 +240,238 @@ export function LoginPage() {
         <p className="text-center text-sm text-[var(--is-text-muted)]">
           New student?{' '}
           <Link
-            to="/register"
+            to="/signup"
             className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
           >
             Create student account
           </Link>
         </p>
+      </div>
+    </Container>
+  )
+}
+
+/**
+ * Dedicated Library Staff / Librarian Login Page (`/admin/login`).
+ * Validates actual Supabase librarian role and rejects student accounts.
+ */
+export function StaffLoginPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const supabaseReady = isSupabaseConfigured()
+  const signInStaffWithPassword = useAuthStore((state) => state.signInStaffWithPassword)
+  const authLoading = useAuthStore((state) => state.loading)
+  const authSession = useAuthStore((state) => state.session)
+  const authRole = useAuthStore((state) => state.role)
+  const authInitialized = useAuthStore((state) => state.initialized)
+  const signingOut = useAuthStore((state) => state.signingOut)
+  const setDemoRole = useLibraryStore((state) => state.setDemoRole)
+  const pushToast = useToastStore((state) => state.push)
+
+  const [showPassword, setShowPassword] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [showProvisionHelp, setShowProvisionHelp] = useState(false)
+
+  const redirectTo = (location.state as { from?: string } | null)?.from
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  })
+
+  if (supabaseReady && authInitialized && authSession && !signingOut) {
+    if (authRole === 'librarian') {
+      const destination =
+        redirectTo && redirectTo.startsWith('/admin') ? redirectTo : '/admin/dashboard'
+      return <Navigate to={destination} replace />
+    }
+    return <Navigate to="/student/dashboard" replace />
+  }
+
+  const onSubmit = async (data: LoginFormValues) => {
+    setFormError(null)
+    if (!supabaseReady) {
+      pushToast({
+        title: 'Supabase Auth not configured',
+        description: 'Configure .env.local to authenticate staff accounts.',
+        tone: 'info',
+      })
+      return
+    }
+
+    const res = await signInStaffWithPassword({
+      email: data.identifier,
+      password: data.password,
+    })
+
+    if (!res.ok) {
+      setFormError(res.error ?? 'Staff authentication failed.')
+      pushToast({
+        title: 'Staff access denied',
+        description: res.error ?? 'Check your authorized librarian credentials.',
+        tone: 'error',
+      })
+      return
+    }
+
+    pushToast({
+      title: 'Staff session verified',
+      description: 'Welcome to the IntelliShelf Library Staff Portal.',
+      tone: 'success',
+    })
+
+    const target = redirectTo && redirectTo.startsWith('/admin') ? redirectTo : '/admin/dashboard'
+    navigate(target, { replace: true })
+  }
+
+  return (
+    <Container size="md" className="py-10">
+      <div className="mx-auto max-w-md space-y-6">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D4A64F]/40 bg-[#0B3528] text-[#E1B86A] shadow-[var(--is-shadow-md)]">
+            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <Badge variant="teal">Authorized Library Staff Only</Badge>
+          <h1 className="mt-1 font-display text-2xl font-bold text-[var(--is-text)]">
+            Library Staff Portal Sign In
+          </h1>
+          <p className="text-sm text-[var(--is-text-muted)]">
+            Dedicated operational portal for college librarians and circulation attendants. Student
+            accounts are not permitted here.
+          </p>
+        </div>
+
+        <Card className="space-y-5 border-[#0B3528]/25 dark:border-[#345044]">
+          {formError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
+            >
+              {formError}
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div>
+              <Input
+                label="Staff Email"
+                type="email"
+                placeholder="librarian@college.edu"
+                autoComplete="email"
+                {...register('identifier')}
+              />
+              {errors.identifier ? (
+                <p className="mt-1 text-xs text-brand-error">{errors.identifier.message}</p>
+              ) : null}
+            </div>
+
+            <div>
+              <div className="relative">
+                <Input
+                  label="Staff Password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Minimum 8 characters"
+                  autoComplete="current-password"
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-8 right-2.5 cursor-pointer rounded-md p-1 text-[var(--is-text-muted)] hover:text-[var(--is-text)]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {errors.password ? (
+                <p className="mt-1 text-xs text-brand-error">{errors.password.message}</p>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 text-[var(--is-text-muted)]">
+                <Lock className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                <span>PostgreSQL Role Verified</span>
+              </span>
+              <Link
+                to="/forgot-password"
+                className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+              >
+                Recover staff access
+              </Link>
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={authLoading}
+              className="w-full"
+            >
+              {authLoading ? 'Verifying Staff Role...' : 'Sign In to Staff Portal'}
+            </Button>
+          </form>
+
+          {!supabaseReady ? (
+            <div className="border-t border-[var(--is-border)] pt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  setDemoRole('librarian')
+                  navigate('/admin/dashboard')
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" aria-hidden="true" />
+                <span>Open Staff Demo Dashboard</span>
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="border-t border-[var(--is-border)] pt-3">
+            <button
+              type="button"
+              onClick={() => setShowProvisionHelp((p) => !p)}
+              aria-expanded={showProvisionHelp}
+              className="flex w-full cursor-pointer items-center justify-between text-left text-xs font-semibold text-[var(--is-text-secondary)] hover:text-[var(--is-text)]"
+            >
+              <span>First-admin provisioning instructions</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${showProvisionHelp ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+            {showProvisionHelp ? (
+              <div className="mt-2.5 space-y-1.5 rounded-xl bg-[var(--is-surface-muted)] p-3 text-[11px] leading-relaxed text-[var(--is-text-muted)]">
+                <p>
+                  Public self-registration is disabled for staff accounts. To provision your first
+                  administrator:
+                </p>
+                <ol className="list-decimal space-y-1 pl-4">
+                  <li>Create the staff user in Supabase Auth (Dashboard → Authentication).</li>
+                  <li>
+                    Assign <code className="font-mono">role = &apos;librarian&apos;</code> in{' '}
+                    <code className="font-mono">public.user_roles</code> and insert their{' '}
+                    <code className="font-mono">staff_code</code> into{' '}
+                    <code className="font-mono">public.librarian_profiles</code> via SQL Editor.
+                  </li>
+                  <li>
+                    Promote additional staff securely using the{' '}
+                    <code className="font-mono">admin-provision-librarian</code> Edge Function.
+                  </li>
+                </ol>
+              </div>
+            ) : null}
+          </div>
+        </Card>
       </div>
     </Container>
   )
@@ -276,7 +503,6 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const supabaseReady = isSupabaseConfigured()
   const signUpStudent = useAuthStore((state) => state.signUpStudent)
-  const resendVerification = useAuthStore((state) => state.resendVerification)
   const authLoading = useAuthStore((state) => state.loading)
   const authSession = useAuthStore((state) => state.session)
   const authRole = useAuthStore((state) => state.role)
@@ -284,7 +510,6 @@ export function RegisterPage() {
   const signingOut = useAuthStore((state) => state.signingOut)
   const pushToast = useToastStore((state) => state.push)
 
-  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   const {
@@ -311,10 +536,10 @@ export function RegisterPage() {
       pushToast({
         title: 'Registration validated (Preview Mode)',
         description:
-          'Configure .env.local to register real Supabase Auth accounts. Opening onboarding preview.',
+          'Configure .env.local to register real Supabase Auth accounts. Opening verification preview.',
         tone: 'info',
       })
-      navigate('/onboarding')
+      navigate(`/verify-email?email=${encodeURIComponent(data.email.trim())}`)
       return
     }
 
@@ -333,11 +558,13 @@ export function RegisterPage() {
     }
 
     if (res.requiresVerification) {
-      setPendingVerificationEmail(data.email.trim())
       pushToast({
-        title: 'Verify your email',
-        description: `A confirmation link was dispatched to ${data.email}.`,
+        title: 'Verification code sent',
+        description: `Enter the 6-digit code sent to ${data.email.trim()}.`,
         tone: 'success',
+      })
+      navigate(`/verify-email?email=${encodeURIComponent(data.email.trim())}`, {
+        state: { email: data.email.trim() },
       })
       return
     }
@@ -359,148 +586,194 @@ export function RegisterPage() {
             Create Your IntelliShelf Student Account
           </h1>
           <p className="text-sm text-[var(--is-text-muted)]">
-            Public registration provisions standard student privileges only. Librarian access
-            requires administrator provisioning.
+            Register with your college email. Standard student borrowing privileges are provisioned
+            automatically after email verification.
           </p>
         </div>
 
         <Card>
-          {pendingVerificationEmail ? (
-            <div className="space-y-4 p-2 text-center">
-              <MailCheck className="mx-auto h-10 w-10 text-brand-teal" aria-hidden="true" />
-              <h2 className="font-display text-xl font-bold text-[var(--is-text)]">
-                Check your academic inbox
-              </h2>
-              <p className="text-sm text-[var(--is-text-muted)]">
-                We sent a verification link to <strong>{pendingVerificationEmail}</strong>. Open the
-                link to confirm your account and continue to onboarding.
-              </p>
-              <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    const res = await resendVerification(pendingVerificationEmail)
-                    pushToast({
-                      title: res.ok ? 'Verification email resent' : 'Unable to resend link',
-                      description: res.ok
-                        ? `Check ${pendingVerificationEmail}`
-                        : (res.error ?? 'Try again shortly.'),
-                      tone: res.ok ? 'success' : 'error',
-                    })
-                  }}
-                >
-                  Resend Confirmation Email
-                </Button>
-                <Link to="/login">
-                  <Button variant="primary">Go to Sign In</Button>
-                </Link>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            {formError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
+              >
+                {formError}
+              </div>
+            ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Input label="Full Name" placeholder="Aarav Mehta" {...register('fullName')} />
+                {errors.fullName ? (
+                  <p className="mt-1 text-xs text-brand-error">{errors.fullName.message}</p>
+                ) : null}
+              </div>
+              <div>
+                <Input label="Student ID" placeholder="CS2026-014" {...register('studentId')} />
+                {errors.studentId ? (
+                  <p className="mt-1 text-xs text-brand-error">{errors.studentId.message}</p>
+                ) : null}
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              {formError ? (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-brand-error/30 bg-brand-error/10 px-3.5 py-2.5 text-xs font-medium text-brand-error"
-                >
-                  {formError}
-                </div>
+
+            <div>
+              <Input
+                label="Academic Email"
+                type="email"
+                placeholder="student@university.edu"
+                {...register('email')}
+              />
+              {errors.email ? (
+                <p className="mt-1 text-xs text-brand-error">{errors.email.message}</p>
               ) : null}
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Input label="Full Name" placeholder="Aarav Mehta" {...register('fullName')} />
-                  {errors.fullName ? (
-                    <p className="mt-1 text-xs text-brand-error">{errors.fullName.message}</p>
-                  ) : null}
-                </div>
-                <div>
-                  <Input label="Student ID" placeholder="CS2026-014" {...register('studentId')} />
-                  {errors.studentId ? (
-                    <p className="mt-1 text-xs text-brand-error">{errors.studentId.message}</p>
-                  ) : null}
-                </div>
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select label="Department" {...register('department')}>
+                <option value="Computer Science & Engineering">
+                  Computer Science & Engineering
+                </option>
+                <option value="Artificial Intelligence & Data Science">AI & Data Science</option>
+                <option value="Information Technology">Information Technology</option>
+                <option value="Electronics & Communication">Electronics & Communication</option>
+              </Select>
+              <Select label="Academic Year" {...register('academicYear')}>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </Select>
+            </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Input
-                  label="Academic Email"
-                  type="email"
-                  placeholder="student@university.edu"
-                  {...register('email')}
-                />
-                {errors.email ? (
-                  <p className="mt-1 text-xs text-brand-error">{errors.email.message}</p>
+                <Input label="Password" type="password" {...register('password')} />
+                {errors.password ? (
+                  <p className="mt-1 text-xs text-brand-error">{errors.password.message}</p>
                 ) : null}
               </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Select label="Department" {...register('department')}>
-                  <option value="Computer Science & Engineering">
-                    Computer Science & Engineering
-                  </option>
-                  <option value="Artificial Intelligence & Data Science">AI & Data Science</option>
-                  <option value="Information Technology">Information Technology</option>
-                  <option value="Electronics & Communication">Electronics & Communication</option>
-                </Select>
-                <Select label="Academic Year" {...register('academicYear')}>
-                  <option value="1st Year">1st Year</option>
-                  <option value="2nd Year">2nd Year</option>
-                  <option value="3rd Year">3rd Year</option>
-                  <option value="4th Year">4th Year</option>
-                </Select>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Input label="Password" type="password" {...register('password')} />
-                  {errors.password ? (
-                    <p className="mt-1 text-xs text-brand-error">{errors.password.message}</p>
-                  ) : null}
-                </div>
-                <div>
-                  <Input
-                    label="Confirm Password"
-                    type="password"
-                    {...register('confirmPassword')}
-                  />
-                  {errors.confirmPassword ? (
-                    <p className="mt-1 text-xs text-brand-error">
-                      {errors.confirmPassword.message}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
               <div>
-                <label className="inline-flex items-start gap-2 text-xs text-[var(--is-text-secondary)]">
-                  <input
-                    type="checkbox"
-                    {...register('termsAccepted')}
-                    className="mt-0.5 rounded"
-                  />
-                  <span>
-                    I accept library borrowing policies and understand my account will be
-                    provisioned with standard student access.
-                  </span>
-                </label>
-                {errors.termsAccepted ? (
-                  <p className="mt-1 text-xs text-brand-error">{errors.termsAccepted.message}</p>
+                <Input label="Confirm Password" type="password" {...register('confirmPassword')} />
+                {errors.confirmPassword ? (
+                  <p className="mt-1 text-xs text-brand-error">{errors.confirmPassword.message}</p>
                 ) : null}
               </div>
+            </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                disabled={authLoading}
-                className="w-full"
-              >
-                {authLoading ? 'Creating account...' : 'Create Student Account'}
-              </Button>
-            </form>
-          )}
+            <div>
+              <label className="inline-flex items-start gap-2 text-xs text-[var(--is-text-secondary)]">
+                <input type="checkbox" {...register('termsAccepted')} className="mt-0.5 rounded" />
+                <span>
+                  I accept library borrowing policies and understand my account will be provisioned
+                  with standard student access.
+                </span>
+              </label>
+              {errors.termsAccepted ? (
+                <p className="mt-1 text-xs text-brand-error">{errors.termsAccepted.message}</p>
+              ) : null}
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={authLoading}
+              className="w-full"
+            >
+              {authLoading ? 'Creating account...' : 'Create Student Account'}
+            </Button>
+          </form>
         </Card>
+
+        <p className="text-center text-sm text-[var(--is-text-muted)]">
+          Already registered?{' '}
+          <Link
+            to="/login"
+            className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+          >
+            Student Sign In
+          </Link>
+        </p>
+      </div>
+    </Container>
+  )
+}
+
+/**
+ * Student Email OTP Verification Page (`/verify-email`) featuring the Golden Key OTP experience.
+ */
+export function VerifyEmailPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const supabaseReady = isSupabaseConfigured()
+  const verifyEmailOtp = useAuthStore((state) => state.verifyEmailOtp)
+  const resendVerification = useAuthStore((state) => state.resendVerification)
+  const authSession = useAuthStore((state) => state.session)
+  const authRole = useAuthStore((state) => state.role)
+  const studentProfile = useAuthStore((state) => state.studentProfile)
+  const signingOut = useAuthStore((state) => state.signingOut)
+
+  const initialEmail =
+    searchParams.get('email') || (location.state as { email?: string } | null)?.email || ''
+  const [email, setEmail] = useState(initialEmail)
+
+  if (supabaseReady && authSession && !signingOut) {
+    if (authRole === 'librarian') {
+      return <Navigate to="/admin/dashboard" replace />
+    }
+    return (
+      <Navigate
+        to={studentProfile?.onboarding_completed ? '/student/dashboard' : '/onboarding'}
+        replace
+      />
+    )
+  }
+
+  return (
+    <Container size="md" className="py-10">
+      <div className="mx-auto max-w-md space-y-6">
+        <div className="space-y-2 text-center">
+          <Badge variant="teal">Student Verification</Badge>
+          <h1 className="font-display text-2xl font-bold text-[var(--is-text)]">
+            Verify Your College Email
+          </h1>
+          <p className="text-sm text-[var(--is-text-muted)]">
+            Enter your 6-digit verification code to forge your golden library key and activate your
+            student account.
+          </p>
+        </div>
+
+        <Card>
+          <GoldenKeyOtpVerification
+            email={email}
+            codeLength={6}
+            allowEmailEdit={!initialEmail}
+            onEmailChange={setEmail}
+            onVerify={async (token) => {
+              if (!supabaseReady) {
+                return {
+                  ok: false,
+                  error:
+                    'Supabase Auth is required for OTP verification. Configure .env.local to verify real codes.',
+                }
+              }
+              return verifyEmailOtp({ email, token })
+            }}
+            onResend={async () => resendVerification(email)}
+            onSuccessRedirect={() => navigate('/onboarding', { replace: true })}
+          />
+        </Card>
+
+        <p className="text-center text-xs text-[var(--is-text-muted)]">
+          <Link
+            to="/login"
+            className="font-medium text-brand-blue hover:underline dark:text-[#E1B86A]"
+          >
+            Return to Student Sign In
+          </Link>
+        </p>
       </div>
     </Container>
   )

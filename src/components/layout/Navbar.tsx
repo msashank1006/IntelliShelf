@@ -154,7 +154,7 @@ export function Navbar() {
                     Login
                   </Button>
                 </Link>
-                <Link to="/register">
+                <Link to="/signup">
                   <Button variant="secondary" size="sm">
                     Get Started
                   </Button>
@@ -253,7 +253,7 @@ export function Navbar() {
                       Login
                     </Button>
                   </Link>
-                  <Link to="/register" onClick={() => setMobileOpen(false)}>
+                  <Link to="/signup" onClick={() => setMobileOpen(false)}>
                     <Button variant="primary" size="sm" className="w-full">
                       Get Started
                     </Button>

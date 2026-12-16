@@ -46,8 +46,9 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   }
 
   if (!session) {
+    const loginPath = requiredRole === 'librarian' ? '/admin/login' : '/login'
     return (
-      <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />
+      <Navigate to={loginPath} state={{ from: `${location.pathname}${location.search}` }} replace />
     )
   }
 
