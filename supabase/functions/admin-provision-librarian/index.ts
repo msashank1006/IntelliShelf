@@ -56,7 +56,12 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    const body = (await req.json()) as { targetUserId?: string; staffCode?: string; title?: string }
+    const body = (await req.json()) as {
+      targetUserId?: string
+      staffCode?: string
+      title?: string
+      deskLocation?: string
+    }
     if (!body.targetUserId || !body.staffCode) {
       return new Response(JSON.stringify({ error: 'targetUserId and staffCode are required.' }), {
         status: 400,
@@ -75,8 +80,11 @@ Deno.serve(async (req: Request) => {
       user_id: body.targetUserId,
       staff_code: body.staffCode,
       title: body.title ?? 'Librarian',
+      desk_location: body.deskLocation ?? 'Main Circulation Desk',
     })
     if (staffErr) throw staffErr
+
+    await adminClient.from('student_profiles').delete().eq('user_id', body.targetUserId)
 
     await adminClient.from('audit_logs').insert({
       actor_id: user.id,
